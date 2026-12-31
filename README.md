@@ -6,7 +6,7 @@ The local dashboard lets you edit both skills, inspect each proposal and export 
 
 ## Install the agent skill
 
-[Try the interactive example](https://charminglance.github.io/Airlock/) or paste this request into Codex with Skill Installer available.
+[Try the interactive example](https://airlock.safeel.in/) or paste this request into Codex with Skill Installer available.
 
 > Install the Airlock skill from https://github.com/Charminglance/Airlock/tree/main/skills/airlock using $skill-installer.
 
