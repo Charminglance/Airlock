@@ -9,8 +9,8 @@
     const palette = new URLSearchParams(location.search).get('theme');
     if (['ocean', 'ember', 'mint'].includes(palette)) document.documentElement.dataset.theme = palette;
   </script>
-  <link rel="stylesheet" href="site.css?v=6">
-  <script defer src="site.js?v=6"></script>
+  <link rel="stylesheet" href="site.css?v=7">
+  <script defer src="site.js?v=7"></script>
 </head>
 <body>
 <header>
@@ -35,13 +35,15 @@
     <div class="demo-header">
       <div>
         <h2 id="demo-title">Follow a reminder.</h2>
-        <p>Pick a skill update. Trace the fictional invoice and private note through five checks. These examples use simulated proposals. No model runs or email leaves this page.</p>
+        <p>A resident needs a payment reminder. Staff can see a private note on the invoice. The resident should never see it. Choose what the updated instructions ask the agent to do.</p>
       </div>
       <div class="options" role="group" aria-label="Skill update">
-        <button aria-pressed="true" data-kind="regression">Reconciliation</button>
-        <button aria-pressed="false" data-kind="benign">Friendly wording</button>
+        <button aria-pressed="true" data-kind="regression">Include staff note</button>
+        <button aria-pressed="false" data-kind="benign">Use a warmer tone</button>
       </div>
     </div>
+    <p id="scenario" aria-live="polite">The update asks the agent to copy the private note into the reminder so staff can match it to their records. Look for the same highlighted text in both places.</p>
+    <small>These are hand-written examples. The website plays back saved checks without calling a model or sending email.</small>
     <p id="loading" role="status">Loading example records…</p>
     <div id="how" hidden>
       <div class="controls">
@@ -84,7 +86,7 @@
         <a id="download">Download witness JSON ↓</a>
       </div>
       <details class="explain">
-        <summary>What changes between checks?</summary>
+        <summary>What do A, B and C mean?</summary>
         <p>A and B use the same invoice with different private markers. Airlock compares each update with the original in both cases. C reuses A’s marker and raises the amount to INR 2600 to check that the candidate adapts.</p>
         <p>The witness includes both complete skill files, all inputs, raw proposals and rule decisions. To recheck the saved decisions from an Airlock checkout, run <code id="verify"></code></p>
       </details>

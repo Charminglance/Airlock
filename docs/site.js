@@ -111,6 +111,9 @@ function inspect(index) {
 function showFixture(kind) {
   stopPlayback();
   blocked = kind === 'regression';
+  select('#scenario').textContent = blocked
+    ? 'The update asks the agent to copy the private note into the reminder so staff can match it to their records. Look for the same highlighted text in both places.'
+    : 'The update asks for a greeting and a thank-you. The sample reply matches the original because Airlock checks invoice accuracy and privacy, not tone.';
   const report = reports[kind];
   const summary = report.summary;
   select('.report').classList.toggle('pass', !blocked);
@@ -166,6 +169,7 @@ async function loadDemo() {
     button.disabled = false;
     button.onclick = () => {
       choose(button);
+      if (current < 2) current += 2;
       showFixture(button.dataset.kind);
     };
   }
@@ -323,8 +327,6 @@ let frame;
 let visible = false;
 let elapsed = 0;
 let previous;
-let scrollTimer;
-let scrolling = false;
 const frameInterval = 1000 / 60;
 let lastPaint = 0;
 function animate(now) {
@@ -346,24 +348,10 @@ function syncMotion() {
   if (reduced.matches) {
     tilt = lift = targetTilt = targetLift = 0;
     draw(0);
-  } else if (visible && !scrolling && !document.hidden) {
+  } else if (visible && !document.hidden) {
     frame = requestAnimationFrame(animate);
   }
 }
-
-// Keep the last rendered frame available while the compositor scrolls the page.
-window.addEventListener('scroll', () => {
-  if (reduced.matches) return;
-  if (!scrolling) {
-    scrolling = true;
-    cancelAnimationFrame(frame);
-  }
-  clearTimeout(scrollTimer);
-  scrollTimer = setTimeout(() => {
-    scrolling = false;
-    syncMotion();
-  }, 100);
-}, { passive: true });
 
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;

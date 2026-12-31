@@ -200,6 +200,8 @@ footer { border-top: 1px solid var(--rule); flex-wrap: wrap; padding: 32px 0 }
   gap: 16px;
 }
 .demo-header p { max-width: 57ch; margin: 16px 0 0 }
+#scenario { max-width: 75ch; margin-bottom: 0; color: var(--paper); font-size: 16px }
+#scenario + small { margin-top: 8px }
 #how { padding-top: 32px }
 .controls { padding: 20px 0; border-block: 1px solid var(--rule) }
 #play { min-width: 165px }
