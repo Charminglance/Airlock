@@ -299,7 +299,7 @@ function drawRing(layer, time, spacing, foreground) {
 
 function drawStream(time) {
   for (let i = 1; i <= 105; i++) {
-    const stop = blocked && i % 4 === 0;
+    const stop = blocked ? i % 3 === 0 : i % 4 === 0;
     const tint = stop ? coral : particle;
     const angle = i * 2.4 + time * .55;
     const spread = Math.sin(i * 84.12);
@@ -310,7 +310,7 @@ function drawStream(time) {
       const y = radius * Math.sin(angle + x * .012);
       const z = radius * Math.cos(angle + x * .012);
       const perspective = 1450 / (1450 - z);
-      const opacity = Math.min(1, t * 6, stop ? 1 : (1 - t) * 6) * (stop ? .98 : .7);
+      const opacity = Math.min(1, t * 6, stop ? (1 - t) * 8 : (1 - t) * 6) * (stop ? .98 : .7);
       dot(x * perspective, y * perspective, stop ? 5 : 3, stop ? 2.3 : 1.7, tint, opacity);
     }
   }
