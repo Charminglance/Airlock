@@ -1,0 +1,106 @@
+@font-face {
+  font-family: Space;
+  src: url(space-grotesk.ttf) format("truetype");
+  font-weight: 300 700;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --mint: #acfac5;
+  --paper: #f0f7f1;
+  --muted: #b3c3bc;
+  --rule: #30403a;
+  --ink: #09110f;
+  --coral: #ff9580;
+  background: var(--ink);
+  color: var(--paper);
+  font: 500 16px/1.5 Space, sans-serif;
+  scroll-behavior: smooth;
+  scrollbar-color: var(--rule) var(--ink);
+}
+* { box-sizing: border-box }
+::selection { color: var(--ink); background: var(--mint) }
+body { width: min(88%,1280px); margin: auto }
+header, footer, nav, .actions, .line, .brand, .options {
+  display: flex;
+  gap: clamp(16px,3vw,44px);
+  align-items: center;
+}
+header, footer { min-height: 94px }
+.brand { margin-right: auto; font-size: 28px; letter-spacing: -.04em; font-weight: 700; gap: 14px }
+.brand i {
+  width: 6px;
+  height: 26px;
+  background: var(--mint);
+  transform: skew(-18deg);
+  box-shadow: 9px 0 var(--mint),18px 0 var(--mint);
+  margin: 0 20px 0 4px;
+}
+a, button { color: inherit; text-decoration: none; transition: color .2s, background .2s }
+button { cursor: pointer; background: none; border: 0; font: inherit; padding: 0 }
+a:hover, button:hover, em, .primary span, #install a { color: var(--mint) }
+a:hover, #install a, #try { text-decoration: underline; text-underline-offset: 5px }
+:focus-visible { outline: 3px solid var(--mint); outline-offset: 5px }
+section {
+  border-top: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: 43% 50%;
+  justify-content: space-between;
+  padding: clamp(56px,7vw,112px) 0;
+}
+.hero { position: relative; min-height: clamp(550px,47vw,720px); align-items: center; grid-template-columns: 55% 45% }
+.intro { position: relative; z-index: 1 }
+canvas { position: absolute; width: 59%; right: -6%; pointer-events: none }
+h1,h2 { line-height: 1.02; font-weight: 600; letter-spacing: -.04em; margin: 0 }
+h1 { font-size: clamp(58px,6.55vw,96px) }
+em { font-style: normal }
+h2 { font-size: clamp(38px,4vw,64px); text-wrap: balance }
+p, small, #reason { color: var(--muted); font-weight: 400; line-height: 1.6 }
+p { font-size: clamp(17px,1.35vw,21px); margin: 24px 0; max-width: 45ch }
+.intro p { max-width: min(90%,45ch); margin: 30px 0 38px }
+.primary { background: var(--mint); color: var(--ink); padding: 15px 22px; border-radius: 8px; font-weight: 700 }
+.primary span { margin-left: 22px; color: inherit }
+.primary:hover { color: var(--ink); background: var(--paper); text-decoration: none }
+.options { gap: 4px; flex-wrap: wrap }
+.options button { padding: 10px 16px; border-radius: 6px; color: var(--muted) }
+.options button:hover { background: #20352c }
+.options [aria-pressed=true] { background: #284539; color: var(--mint) }
+small { display: block; margin-top: 18px; font-size: 14px }
+.trace { border: 1px solid #385146; border-radius: 14px; overflow: hidden; align-self: center }
+.line,#reason { padding: 18px 6%; background: #12201a; justify-content: space-between }
+strong { color: var(--coral) }
+.pass strong { color: var(--mint) }
+.message { padding: 6% }
+.message p { margin: 16px 0 0; color: var(--paper); min-height: 4.8em }
+mark { background: #492921; color: #ffb7a7 }
+code { color: var(--mint); font: 15px/1.65 Consolas,monospace; overflow-wrap: anywhere }
+.snippet { background: #15241f; padding: 22px; border-radius: 10px; margin-top: 16px; display: flex; gap: 16px; justify-content: space-between; align-items: start }
+#command { user-select: all }
+#hint { margin-top: 10px; font-size: 15px }
+footer { border-top: 1px solid var(--rule); flex-wrap: wrap; padding: 32px 0 }
+@media(max-width:880px) {
+  section, .hero { grid-template-columns: 100%; gap: 40px }
+  .hero { gap: 4px; padding-bottom: 12px }
+  canvas { position: static; width: min(100%,560px); justify-self: center }
+  h1 { font-size: min(11.7vw,80px) }
+  .intro p { max-width: 46ch }
+  header { min-height: 76px }
+  .brand { font-size: 23px }
+}
+@media(max-width:540px) {
+  body { width: 90%; font-size: 14px }
+  .options button { padding: 10px }
+  .primary { padding: 14px }
+  .primary span { margin-left: 8px }
+  .intro p { margin: 22px 0 26px }
+  .brand { gap: 9px }
+  .brand i { height: 21px }
+  nav { gap: 13px }
+  footer .brand { width: 100% }
+  .snippet { padding: 16px }
+  code { font-size: 14px }
+}
+@media(prefers-reduced-motion:reduce) {
+  :root { scroll-behavior: auto }
+  * { transition: none }
+}

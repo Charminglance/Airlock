@@ -1,0 +1,4 @@
+interface:
+  display_name: "Airlock"
+  short_description: "Test reminder skill changes and verify Airlock reports"
+  default_prompt: "Use $airlock to run the regression fixture and explain the verdict."

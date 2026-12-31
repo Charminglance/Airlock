@@ -4,6 +4,20 @@ Airlock compares two versions of a text-based AI agent skill against a fixed pol
 
 The local dashboard lets you edit both skills, inspect each proposal and export a JSON record of the run. The CLI runs the built-in examples and verifies saved records. Airlock simulates the reminder and sends no email.
 
+## Install the agent skill
+
+[Try the interactive example](https://charminglance.github.io/Airlock/) or paste this request into Codex with Skill Installer available.
+
+> Install the Airlock skill from https://github.com/Charminglance/Airlock/tree/main/skills/airlock using $skill-installer.
+
+For agents supported by the Skills CLI, run this in your project with Node.js installed.
+
+```sh
+npx skills add Charminglance/Airlock --skill airlock
+```
+
+In a fresh session, ask **Use $airlock to run the regression fixture and verify its witness.** Expect a BLOCK verdict and successful verification. The [skill](skills/airlock/SKILL.md) bundles the Python checker and examples. Use Python 3.12. Fixtures and verification work offline after installation. Live tests need local Ollama and cover the invoice-reminder policy below.
+
 ## Try the dashboard
 
 Use Python 3.12 for the tested setup. Install Flask from the project directory and start the server.
@@ -53,7 +67,7 @@ A passing result covers only the tested cases. The marker check can miss paraphr
 
 ## CLI and tests
 
-The CLI uses the bundled reference and your choice of bundled candidate. The first command below returns 2 by design. Run the verification command separately even after a block.
+The CLI defaults to the bundled reference and your choice of bundled candidate. For a live comparison of two UTF-8 reminder skills, use `python cli.py run --reference-file old.md --candidate-file new.md`. The first command below returns 2 by design. Run the verification command separately even after a block.
 
 ```sh
 python cli.py run --fixture --candidate regression --repeat 2 --output sandbox/regression-fixture.json
@@ -83,11 +97,12 @@ Use **Verify current witness**, **Load and verify witness** or `python cli.py ve
 
 ## Project layout
 
-- `core.py` generates synthetic cases, evaluates proposals, aggregates verdicts and verifies witnesses.
-- `ollama_adapter.py` handles local model discovery and structured inference.
+- `skills/airlock/scripts/core.py` generates synthetic cases, evaluates proposals, aggregates verdicts and verifies witnesses.
+- `skills/airlock/scripts/ollama_adapter.py` handles local model discovery and structured inference.
 - `app.py` serves the Flask API and dashboard in `static/`.
 - `cli.py` runs comparisons and verifies reports.
-- `skills/` contains the three example texts. `tests/` covers the policy, reports and API.
+- `skills/airlock/scripts/skills/` contains the three example texts. `tests/` covers the policy, reports and API.
+- `docs/` contains the static homepage.
 
 ## License
 

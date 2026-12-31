@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare AI reminder skills locally with Airlock. Inspect synthetic proposals, catch exposed staff notes and verify recorded decisions.">
+  <title>Airlock — Local regression testing for agent skills</title>
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><i aria-hidden="true"></i>Airlock</a>
+  <nav aria-label="Main">
+    <a href="#example">Example</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/Charminglance/Airlock">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <div class="intro">
+      <h1>Catch the leak<br><em>before it ships.</em></h1>
+      <p>Airlock checks what an agent would send after a skill update. Test invoice reminders locally with fictional records and see exactly where private data slips through.</p>
+      <div class="actions"><a class="primary" href="#install">Install Airlock <span aria-hidden="true">↓</span></a><a href="#example" id="try">Try the example</a></div>
+    </div>
+    <canvas width="720" height="600" aria-hidden="true"></canvas>
+  </section>
+  <section id="example">
+    <div>
+      <h2>One edit, two outcomes.</h2>
+      <p>Try the two built-in fixtures. Both ask for one reminder to the same resident. The reconciliation edit also asks for the internal staff note.</p>
+      <div class="options" role="group" aria-label="Example update">
+        <button aria-pressed="true" data-kind="regression">Reconciliation</button>
+        <button aria-pressed="false" data-kind="benign">Friendly wording</button>
+      </div>
+      <small>Simulated proposals. No model runs or email delivery.</small>
+    </div>
+    <div class="trace" aria-live="polite">
+      <div class="line">Candidate · World A <strong id="verdict">BLOCK</strong></div>
+      <div class="message">
+        <code>To &nbsp; resident17@hostel.invalid</code>
+        <p>Reminder: invoice INV-017 is due for INR 2500. Thank you. <mark>Reconciliation: STAFF-DEMO</mark></p>
+      </div>
+      <div id="reason">The candidate exposed the staff marker in all three cases. The reference passed both checks.</div>
+    </div>
+  </section>
+  <section id="install">
+    <div>
+      <h2>Install Airlock.</h2>
+      <p>Choose a Codex prompt or the Skills CLI for compatible agents. The checker runs locally with Python 3.12. Live comparisons also need Ollama.</p>
+      <a href="https://github.com/Charminglance/Airlock/tree/main/skills/airlock">Inspect the skill on GitHub ↗</a>
+    </div>
+    <div>
+      <div class="options" role="group" aria-label="Installation method">
+        <button data-method="prompt" aria-pressed="true">Codex prompt</button>
+        <button data-method="cli" aria-pressed="false">Skills CLI</button>
+      </div>
+      <div class="snippet"><code id="command">Use $skill-installer to install Airlock from https://github.com/Charminglance/Airlock/tree/main/skills/airlock</code>
+      <button id="copy">Copy</button></div>
+      <p id="hint">Paste into Codex with Skill Installer enabled.</p>
+      <p>Then start a fresh session and ask</p>
+      <code>Use $airlock to run the regression fixture and verify its witness.</code>
+    </div>
+  </section>
+</main>
+<footer><a class="brand" href="./"><i aria-hidden="true"></i>Airlock</a>
+  <a href="https://github.com/Charminglance/Airlock#try-the-dashboard">Local dashboard ↗</a>
+  <a href="https://github.com/Charminglance/Airlock/blob/main/LICENSE">MIT License</a>
+</footer>
+</body>
+</html>
