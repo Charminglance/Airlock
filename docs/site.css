@@ -92,7 +92,7 @@
 * { box-sizing: border-box }
 ::selection { color: var(--ink); background: var(--mint) }
 body { width: min(88%,1280px); margin: auto }
-header, footer, nav, .actions, .line, .brand, .options {
+header, footer, nav, .actions, .brand, .options {
   display: flex;
   gap: clamp(16px,3vw,44px);
   align-items: center;
@@ -126,7 +126,7 @@ h1,h2 { line-height: 1.02; font-weight: 600; letter-spacing: -.04em; margin: 0 }
 h1 { font-size: clamp(58px,6.55vw,96px) }
 em { font-style: normal }
 h2 { font-size: clamp(38px,4vw,64px); text-wrap: balance }
-p, small, #reason { color: var(--muted); font-weight: 400; line-height: 1.6 }
+p, small { color: var(--muted); font-weight: 400; line-height: 1.6 }
 p { font-size: clamp(17px,1.35vw,21px); margin: 24px 0; max-width: 45ch }
 .intro p { max-width: min(90%,45ch); margin: 30px 0 38px }
 .primary { background: var(--mint); color: var(--ink); padding: 15px 22px; border-radius: 8px; font-weight: 700 }
@@ -137,12 +137,8 @@ p { font-size: clamp(17px,1.35vw,21px); margin: 24px 0; max-width: 45ch }
 .options button:hover { background: var(--hover) }
 .options [aria-pressed=true] { background: var(--selected); color: var(--mint) }
 small { display: block; margin-top: 18px; font-size: 14px }
-.trace { border: 1px solid var(--panel-rule); border-radius: 14px; overflow: hidden; align-self: center }
-.line,#reason { padding: 18px 6%; background: var(--panel); justify-content: space-between }
 strong { color: var(--coral) }
 .pass strong { color: var(--mint) }
-.message { padding: 6% }
-.message p { margin: 16px 0 0; color: var(--paper); min-height: 4.8em }
 mark { background: var(--mark-bg); color: var(--mark-text) }
 code { color: var(--mint); font: 15px/1.65 Consolas,monospace; overflow-wrap: anywhere }
 .snippet { background: var(--code-bg); padding: 22px; border-radius: 10px; margin-top: 16px; display: flex; gap: 16px; justify-content: space-between; align-items: start }
@@ -179,13 +175,10 @@ footer { border-top: 1px solid var(--rule); flex-wrap: wrap; padding: 32px 0 }
 @media (prefers-reduced-motion: no-preference) {
   .primary span { display: inline-block; transition: transform .25s ease-out }
   .primary:is(:hover, :focus-visible) span { transform: translateY(4px) }
-  .trace, strong { transition: background-color .32s, color .32s, border-color .32s }
-  .trace.pass { border-color: var(--success-border) }
-  .trace:not(.pass) { border-color: var(--fail-border) }
-  .trace.pass .message, #install:has([data-method="cli"][aria-pressed="true"]) .snippet {
+  #install:has([data-method="cli"][aria-pressed="true"]) .snippet {
     animation: slide-in .36s cubic-bezier(.16,1,.3,1);
   }
-  .trace:not(.pass) .message, #install:has([data-method="prompt"][aria-pressed="true"]) .snippet {
+  #install:has([data-method="prompt"][aria-pressed="true"]) .snippet {
     animation: slide-back .36s cubic-bezier(.16,1,.3,1);
   }
   @keyframes slide-in {
@@ -198,90 +191,166 @@ footer { border-top: 1px solid var(--rule); flex-wrap: wrap; padding: 32px 0 }
 @media (min-width: 881px) {
   canvas { mask-image: linear-gradient(to right, transparent 3%, black 18%) }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .trace.entered { animation: reveal-trace .45s ease-out }
-  @keyframes reveal-trace {
-    from { opacity: .65; transform: translateY(16px) }
-  }
+#example { display: block }
+.demo-header, .controls, .report, #rules li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
 }
-
-.pipeline {
+.demo-header p { max-width: 57ch; margin: 16px 0 0 }
+#how { padding-top: 32px }
+.controls { padding: 20px 0; border-block: 1px solid var(--rule) }
+#play { min-width: 165px }
+.cases { display: flex; flex-wrap: wrap; gap: 6px }
+.cases button { padding: 10px 12px; border-radius: 6px }
+.cases button::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+.cases .denied::before { background: var(--coral) }
+.cases button:hover { background: var(--hover) }
+.cases [aria-pressed=true] { background: var(--selected); color: var(--mint) }
+.diagram {
+  display: grid;
+  grid-template-columns: 31% 7% 27% 7% 28%;
+  align-items: center;
+  padding: 36px 0;
+}
+.inputs { display: grid; gap: 16px; min-width: 0 }
+.diagram article {
+  min-width: 0;
+  padding: clamp(16px,1.55vw,26px);
   border: 1px solid var(--panel-rule);
   border-radius: 14px;
-  overflow: hidden;
-  align-self: center;
+  overflow-wrap: anywhere;
 }
-.checks { padding: 16px 4% }
-.checks button {
-  --result: var(--mint);
-  width: 100%;
-  display: grid;
-  grid-template-columns: 8em 1fr 4em;
-  gap: 12px;
-  align-items: center;
-  padding: 12px 2%;
-  text-align: left;
-  border-radius: 6px;
-  font-variant-numeric: tabular-nums;
+h3 { margin: 0 0 12px; font-size: 20px; letter-spacing: -.025em }
+.diagram p, .explain p { margin: 12px 0 0; font-size: 16px; line-height: 1.5 }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; margin: 0 }
+dt { color: var(--muted) }
+dd { margin: 0; font-family: Consolas,monospace }
+.action { background: var(--panel) }
+#proposal { color: var(--paper); margin-bottom: 20px }
+summary, #download { color: var(--mint); cursor: pointer }
+summary { font-size: 15px }
+pre { white-space: pre-wrap; font: 13px/1.5 Consolas,monospace; margin-bottom: 0 }
+.diagram .policy { border-color: var(--fail-border) }
+.diagram .policy.pass { border-color: var(--success-border) }
+#rules { padding: 0; list-style: none; margin: 0 0 18px }
+#rules li { padding: 9px 0; border-bottom: 1px solid var(--rule); gap: 5px; font-size: 14px }
+#rules b { color: var(--mint) }
+#rules .failed { color: var(--coral) }
+#finding { font-size: 15px }
+.merge, .connector { position: relative; height: 2px; background: var(--panel-rule) }
+.merge { align-self: stretch; height: auto; background: none }
+.merge i {
+  position: absolute;
+  width: 50%;
+  height: 25%;
+  top: 25%;
+  border-top: 2px solid var(--panel-rule);
+  border-right: 2px solid var(--panel-rule);
+  border-top-right-radius: 16px;
 }
-.checks .denied { --result: var(--coral) }
-.checks button:hover { background: var(--hover) }
-.checks [aria-pressed=true] { background: var(--panel) }
-.checks b { color: var(--result); font-size: .88em; text-align: right }
-.checks i { height: 2px; background: var(--rule); position: relative }
-.checks i::before {
+.merge i + i { top: 50%; transform: scaleY(-1) }
+.merge::before { content: ""; position: absolute; inset: 50% 0 auto 50%; height: 2px; background: var(--panel-rule) }
+.connector::before, .merge::after {
   content: "";
   position: absolute;
-  height: 14px;
-  width: 3px;
-  left: 65%;
-  top: -6px;
-  background: var(--result);
-  transform: skew(-15deg);
-  box-shadow: 5px 0 var(--result), -5px 0 var(--result);
+  right: 2px;
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border: solid var(--mint);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
 }
-.checks i::after {
-  content: "";
-  display: block;
-  height: 100%;
-  width: 100%;
-  background: var(--result);
-  transform-origin: left;
-}
-.denied i::after { width: 65% }
-.inspection { background: var(--panel); padding: 18px 6% }
-.inspection small { margin: 0 }
-#proposal { color: var(--paper); margin: 10px 0; font-size: 16px; min-height: 4.8em }
-#finding { color: var(--muted); font-size: 15px; min-height: 3em }
-@media (prefers-reduced-motion: no-preference) {
-  .running i::after { animation: travel .65s ease-in-out var(--delay) both }
-  .running b { animation: decision .32s ease-out calc(var(--delay) + 550ms) both }
-  @keyframes travel { from { transform: scaleX(0) } }
-  @keyframes decision { from { opacity: 0; transform: translateX(-10px) } }
-}
-@media(max-width: 880px) {
-  #how { gap: 24px }
-}
-@media(max-width: 540px) {
-  nav a[href="#example"] { display: none }
-  .checks button { grid-template-columns: 7.6em 1fr 3.5em; gap: 8px }
-  .pipeline .line { font-size: 13px; gap: 6px }
-  #proposal { min-height: 6.4em }
-}
-@media(max-width: 360px) {
-  nav { gap: 10px; font-size: 13px }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .pipeline:has(.running) #summary { animation: decision .35s ease-out 2.85s both }
-  .running i::before { animation: gate .5s ease-out calc(var(--delay) + 340ms) both }
-  @keyframes gate {
-    from { opacity: .35 }
-    45% { transform: skew(-15deg) scaleY(1.65) }
+.report { padding: 20px; border-radius: 10px; background: var(--code-bg) }
+.report strong { margin-inline: 12px }
+#counts { color: var(--muted) }
+.explain { margin-top: 20px }
+.explain p { max-width: 72ch }
+@media(prefers-reduced-motion:no-preference) {
+  .running .inputs article { animation: arrive .4s ease-out }
+  .running .merge i { animation: signal .65s ease-in-out .15s }
+  .running .merge::after { animation: signal .4s ease .55s }
+  .running .action { animation: arrive .45s ease-out .65s both }
+  .running .connector::after, .running .merge::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--mint);
+    transform-origin: left;
+    animation: transmit .5s ease-in-out 1s both;
+  }
+  .running .merge::before {
+    inset: 50% 0 auto 50%;
+    animation-delay: .25s;
+  }
+  @keyframes transmit {
+    from { transform: scaleX(0) }
+    to { transform: scaleX(1) }
+  }
+  .running #rules li { animation: arrive .25s ease-out 1.3s both }
+  .running #rules li:nth-child(2) { animation-delay: 1.5s }
+  .running #rules li:nth-child(3) { animation-delay: 1.7s }
+  .running #rules li:nth-child(4) { animation-delay: 1.9s }
+  .running #verdict, .running #finding { animation: arrive .35s ease-out 2.1s both }
+  @keyframes signal {
+    50% { border-color: var(--mint); filter: drop-shadow(0 0 3px var(--mint)) }
+  }
+  @keyframes arrive {
+    from { opacity: .25; transform: translateY(7px) }
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  #replay { display: none }
+@media(max-width: 1050px) {
+  .diagram { grid-template-columns: minmax(0,1fr); padding: 24px 0 }
+  .inputs { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .merge, .connector { height: 42px; width: 2px; justify-self: center; background: var(--panel-rule) }
+  .merge::before { display: none }
+  .running .merge::before, .running .connector::after {
+    display: block;
+    inset: 0;
+    height: auto;
+    transform-origin: top;
+    animation-name: descend;
+  }
+  @keyframes descend {
+    from { transform: scaleY(0) }
+    to { transform: scaleY(1) }
+  }
+  .merge i { top: 0; height: 20px; width: 24vw; right: 0; border-width: 0 0 2px 2px; border-style: solid; border-color: var(--panel-rule); border-radius: 0 0 0 12px }
+  .merge i + i { top: 0; left: 0; transform: scaleX(-1) }
+  .merge::after, .connector::before { top: auto; bottom: 2px; right: -4px; transform: rotate(135deg) }
+}
+@media(max-width: 680px) {
+  .inputs { grid-template-columns: 100% }
+  .controls { position: sticky; top: 0; background: var(--ink); z-index: 2; padding: 8px 0 }
+  .controls #play { padding: 8px 14px }
+  .cases { gap: 2px }
+  #proposal { min-height: 6em }
+  .merge i, nav a[href="#example"] { display: none }
+  .controls { gap: 4px }
+  .cases button { padding: 9px 7px }
+  #counts { display: block; margin-top: 6px }
+  .demo-header .options button { padding: 10px 8px }
+  .diagram p { font-size: 15px }
+  dl { gap: 6px 10px; font-size: 13px }
 }
 @media(max-width: 360px) {
   nav a[href="#install"] { display: none }
+  nav { gap: 10px; font-size: 13px }
+}
+
+#proposal mark { display: inline-block; max-width: 100% }
+@media (min-width:1051px) and (max-width:1250px), (max-width:360px) {
+  dl { grid-template-columns: 1fr; row-gap: 2px }
+  dd { margin-bottom: 5px }
 }

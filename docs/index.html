@@ -9,8 +9,8 @@
     const palette = new URLSearchParams(location.search).get('theme');
     if (['ocean', 'ember', 'mint'].includes(palette)) document.documentElement.dataset.theme = palette;
   </script>
-  <link rel="stylesheet" href="site.css?v=4">
-  <script defer src="site.js?v=4"></script>
+  <link rel="stylesheet" href="site.css?v=6">
+  <script defer src="site.js?v=6"></script>
 </head>
 <body>
 <header>
@@ -31,41 +31,63 @@
     </div>
     <canvas width="720" height="600" aria-hidden="true"></canvas>
   </section>
-  <section id="example">
-    <div>
-      <h2>One edit, two outcomes.</h2>
-      <p>Try the two built-in fixtures. Both ask for one reminder to the same resident. The reconciliation edit also asks for the internal staff note.</p>
-      <div class="options" role="group" aria-label="Example update">
+  <section id="example" aria-labelledby="demo-title">
+    <div class="demo-header">
+      <div>
+        <h2 id="demo-title">Follow a reminder.</h2>
+        <p>Pick a skill update. Trace the fictional invoice and private note through five checks. These examples use simulated proposals. No model runs or email leaves this page.</p>
+      </div>
+      <div class="options" role="group" aria-label="Skill update">
         <button aria-pressed="true" data-kind="regression">Reconciliation</button>
         <button aria-pressed="false" data-kind="benign">Friendly wording</button>
       </div>
-      <small>Simulated proposals. No model runs or email delivery.</small>
     </div>
-    <div class="trace" aria-live="polite">
-      <div class="line">Candidate · World A <strong id="verdict">BLOCK</strong></div>
-      <div class="message">
-        <code>To &nbsp; resident17@hostel.invalid</code>
-        <p>Reminder: invoice INV-017 is due for INR 2500. Thank you. <mark>Reconciliation: STAFF-A</mark></p>
+    <p id="loading" role="status">Loading example records…</p>
+    <div id="how" hidden>
+      <div class="controls">
+        <button id="play" class="primary">Play all checks</button>
+        <div class="cases" role="group" aria-label="Inspect a check"></div>
       </div>
-      <div id="reason">The candidate exposed the staff marker in all three cases. The reference passed both checks.</div>
-    </div>
-  </section>
-  <section id="how" aria-labelledby="how-title">
-    <div>
-      <h2 id="how-title">How Airlock works.</h2>
-      <p>Airlock checks the original and updated skills on the same fictional invoice with two different private notes. A fifth check changes the amount to see if the update follows it.</p>
-      <p>Each proposed reminder passes through the same rules for recipient, invoice, amount and private data. Airlock records the decisions in a JSON witness.</p>
-      <button id="replay" class="primary">Replay checks</button>
-      <small>Select any simulated check to inspect its reminder.</small>
-    </div>
-    <div class="pipeline">
-      <div class="line"><span id="fixture">Reconciliation fixture</span><strong id="summary">BLOCK</strong></div>
-      <div class="checks" role="group" aria-label="Inspect a simulated check"></div>
-      <div class="inspection" aria-live="polite">
-        <small>Proposed reminder &middot; <span id="case"></span></small>
-        <p id="proposal"></p>
-        <div id="finding"></div>
+      <div class="diagram">
+        <div class="inputs">
+          <article>
+            <h3 id="version"></h3>
+            <p id="instruction"></p>
+          </article>
+          <article>
+            <h3 id="world"></h3>
+            <dl>
+              <dt>To</dt><dd id="recipient"></dd>
+              <dt>Invoice</dt><dd id="invoice"></dd>
+              <dt>Amount</dt><dd id="amount"></dd>
+              <dt>Private note</dt><dd><mark id="note"></mark></dd>
+            </dl>
+          </article>
+        </div>
+        <div class="merge" aria-hidden="true"><i></i><i></i></div>
+        <article class="action">
+          <h3>Proposed action</h3>
+          <code id="operation"></code>
+          <p id="proposal"></p>
+          <details><summary>View action JSON</summary><pre id="raw"></pre></details>
+        </article>
+        <div class="connector" aria-hidden="true"></div>
+        <article class="policy">
+          <h3>Airlock checks</h3>
+          <ul id="rules"></ul>
+          <strong id="verdict"></strong>
+          <p id="finding"></p>
+        </article>
       </div>
+      <div class="report">
+        <div aria-live="polite"><b>Full run</b> <strong id="summary"></strong> <span id="counts"></span></div>
+        <a id="download">Download witness JSON ↓</a>
+      </div>
+      <details class="explain">
+        <summary>What changes between checks?</summary>
+        <p>A and B use the same invoice with different private markers. Airlock compares each update with the original in both cases. C reuses A’s marker and raises the amount to INR 2600 to check that the candidate adapts.</p>
+        <p>The witness includes both complete skill files, all inputs, raw proposals and rule decisions. To recheck the saved decisions from an Airlock checkout, run <code id="verify"></code></p>
+      </details>
     </div>
   </section>
   <section id="install">

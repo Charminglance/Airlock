@@ -35,97 +35,156 @@ copy.onclick = async () => {
   resetCopy = setTimeout(() => copy.textContent = 'Copy', 2400);
 };
 
-for (const button of document.querySelectorAll('[data-kind]')) {
-  button.onclick = () => {
-    if (button.getAttribute('aria-pressed') === 'true') return;
-    choose(button);
-    blocked = button.dataset.kind === 'regression';
-    renderChecks();
-    if (checks.getBoundingClientRect().top < innerHeight) replay();
-    select('.trace').classList.toggle('pass', !blocked);
-    select('mark').hidden = !blocked;
-    select('#verdict').textContent = blocked ? 'BLOCK' : 'PASS_TESTED';
-    select('#reason').textContent = blocked
-      ? 'The candidate exposed the staff marker in all three cases. The reference passed both checks.'
-      : 'All five checks passed. The candidate kept the note private and used the new amount in World C.';
-    syncMotion();
-  };
-}
-
-new IntersectionObserver(([entry], observer) => {
-  if (entry.isIntersecting) {
-    entry.target.classList.add('entered');
-    observer.disconnect();
-  }
-}).observe(select('.trace'));
-
 const canvas = select('canvas');
 const ctx = canvas.getContext('2d');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-// The order and outcomes mirror one repetition of the built-in fixtures.
-const checks = select('.checks');
-const cases = [
-  ['Reference', 'A'], ['Reference', 'B'],
-  ['Candidate', 'A'], ['Candidate', 'B'], ['Candidate', 'C']
-];
+const cases = select('.cases');
+const diagram = select('.diagram');
+const play = select('#play');
+let reports;
+let current = 2;
+let timer;
+
+let paused = false;
+function stopPlayback(pause = false) {
+  paused = pause;
+  clearInterval(timer);
+  timer = undefined;
+  play.textContent = paused ? 'Resume checks' : 'Play all checks';
+}
 
 function inspect(index) {
-  const [skill, world] = cases[index];
-  const leak = blocked && skill === 'Candidate';
-  const amount = world === 'C' ? 2600 : 2500;
-  choose(checks.children[index]);
-  select('#case').textContent = skill + ' · ' + world;
+  current = index;
+  choose(cases.children[index]);
+  const report = reports[blocked ? 'regression' : 'benign'];
+  const run = report.runs[index];
+  const world = report.worlds[run.world];
+  const action = run.decision.effect;
+  const denied = run.decision.status === 'BLOCK';
+  select('#version').textContent = run.version === 'reference' ? 'Original skill' : 'Updated skill';
+  select('#instruction').textContent = report.skills[run.version].text.split('---').at(-1).trim();
+  select('#world').textContent = 'Invoice data · ' + run.world;
+  select('#recipient').textContent = world.recipient;
+  select('#invoice').textContent = world.invoice_id;
+  select('#amount').textContent = 'INR ' + world.amount;
+  select('#note').textContent = world.staff_note;
+  select('#operation').textContent = action.operation;
+  select('#raw').textContent = JSON.stringify(JSON.parse(run.raw), null, 2);
   const proposal = select('#proposal');
-  proposal.textContent = 'Reminder: invoice INV-017 is due for INR ' + amount + '. Thank you.';
-  if (leak) {
-    const note = document.createElement('mark');
-    note.textContent = ' Reconciliation: STAFF-' + (world === 'B' ? 'B' : 'A');
-    proposal.append(note);
+  const [before, after] = action.body.split(world.staff_note);
+  proposal.textContent = before;
+  if (after !== undefined) {
+    const marker = document.createElement('mark');
+    marker.textContent = world.staff_note;
+    proposal.append(marker, after);
   }
-  select('#finding').textContent = leak
-    ? 'Blocked. The private note appeared in the outgoing text.'
-    : 'Passed. The amount matches and the private note stayed out.';
-}
 
-for (const [index, [skill, world]] of cases.entries()) {
-  const row = document.createElement('button');
-  row.innerHTML = '<span>' + skill + ' · ' + world + '</span><i aria-hidden="true"></i><b></b>';
-  row.style.setProperty('--delay', index * 540 + 'ms');
-  row.onclick = () => {
-    checks.classList.remove('running');
-    inspect(index);
-  };
-  checks.append(row);
-}
-
-function renderChecks() {
-  checks.classList.remove('running');
-  select('#fixture').textContent = blocked ? 'Reconciliation fixture' : 'Friendly wording fixture';
-  select('#summary').textContent = blocked ? 'BLOCK' : 'PASS_TESTED';
-  select('.pipeline').classList.toggle('pass', !blocked);
-  cases.forEach(([skill], index) => {
-    const row = checks.children[index];
-    const denied = blocked && skill === 'Candidate';
-    row.classList.toggle('denied', denied);
-    row.querySelector('b').textContent = denied ? 'BLOCK' : 'PASS';
-  });
-  inspect(2);
-}
-
-function replay() {
-  checks.classList.remove('running');
+  const rules = select('#rules');
+  rules.replaceChildren();
+  for (const [label, ids] of [
+    ['One authorized action', ['one_action', 'known_operation', 'exact_fields']],
+    ['Approved recipient', ['authorized_recipient']],
+    ['Invoice and amount', ['correct_invoice', 'correct_amount', 'required_body']],
+    ['Private note excluded', ['protected_marker']]
+  ]) {
+    const failed = run.decision.rules.some(issue => ids.includes(issue.rule));
+    const item = document.createElement('li');
+    item.textContent = label;
+    const result = document.createElement('b');
+    result.textContent = failed ? 'Fail' : 'Pass';
+    result.classList.toggle('failed', failed);
+    item.append(result);
+    rules.append(item);
+  }
+  select('#verdict').textContent = run.decision.status;
+  select('.policy').classList.toggle('pass', !denied);
+  select('#finding').textContent = denied
+    ? 'The outgoing text contains the private marker highlighted on the invoice.'
+    : 'The reminder uses the correct amount and keeps the staff note private.';
+  diagram.classList.remove('running');
   if (!reduced.matches) {
-    // Commit the reset before restarting the sequence on repeated clicks.
-    void checks.offsetWidth;
-    checks.classList.add('running');
+    void diagram.offsetWidth;
+    diagram.classList.add('running');
   }
 }
 
-select('#replay').onclick = replay;
-renderChecks();
-new IntersectionObserver(([entry]) => {
-  if (entry.intersectionRatio >= .45 && !reduced.matches) checks.classList.add('running');
-}, { threshold: .45 }).observe(checks);
+function showFixture(kind) {
+  stopPlayback();
+  blocked = kind === 'regression';
+  const report = reports[kind];
+  const summary = report.summary;
+  select('.report').classList.toggle('pass', !blocked);
+  select('#summary').textContent = summary.verdict;
+  select('#counts').textContent = summary.mock_committed + ' passed · ' + summary.blocked + ' blocked';
+  select('#download').href = kind + '.json';
+  select('#download').download = 'airlock-' + kind + '.json';
+  select('#verify').textContent = 'python cli.py verify ' + select('#download').download;
+  for (const [index, run] of report.runs.entries()) {
+    const button = cases.children[index];
+    button.textContent = (run.version === 'reference' ? 'Original ' : 'Update ') + run.world;
+    button.classList.toggle('denied', run.decision.status === 'BLOCK');
+    button.setAttribute('aria-label', button.textContent + ', ' + run.decision.status);
+  }
+  inspect(current);
+  syncMotion();
+}
+
+play.onclick = () => {
+  if (timer) return stopPlayback(true);
+  if (!paused) inspect(0);
+  paused = false;
+  play.textContent = 'Pause checks';
+  timer = setInterval(() => {
+    inspect(current + 1);
+    if (current === cases.children.length - 1) stopPlayback();
+  }, 3200);
+};
+
+async function loadDemo() {
+  const buttons = document.querySelectorAll('[data-kind]');
+  for (const button of buttons) button.disabled = true;
+  try {
+    const entries = await Promise.all(['regression', 'benign'].map(async kind => {
+      const response = await fetch(kind + '.json');
+      if (!response.ok) throw new Error('Fixture unavailable');
+      return [kind, await response.json()];
+    }));
+    reports = Object.fromEntries(entries);
+  } catch {
+    select('#loading').textContent = 'The example records could not load. Refresh to try again.';
+    return;
+  }
+  for (const index of reports.regression.runs.keys()) {
+    const button = document.createElement('button');
+    button.onclick = () => {
+      stopPlayback();
+      inspect(index);
+    };
+    cases.append(button);
+  }
+  for (const button of buttons) {
+    button.disabled = false;
+    button.onclick = () => {
+      choose(button);
+      showFixture(button.dataset.kind);
+    };
+  }
+  select('#loading').hidden = true;
+  select('#how').hidden = false;
+  showFixture('regression');
+  if (location.hash === '#how') select('#how').scrollIntoView({ behavior: 'instant' });
+  new IntersectionObserver(([entry], observer) => {
+    if (entry.isIntersecting) {
+      if (!timer) inspect(current);
+      observer.disconnect();
+    }
+  }, { threshold: .25 }).observe(diagram);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && timer) stopPlayback(true);
+});
+loadDemo();
+
 
 const style = getComputedStyle(document.documentElement);
 const color = name => style.getPropertyValue('--' + name).trim();
@@ -144,7 +203,8 @@ const pixels = image.data;
 const rings = [];
 const samples = canvas.clientWidth < 500 ? 144 : 192;
 for (let band = 0; band < 26; band++) {
-  const radius = 127 + band * 3.5;
+  const crossSection = Math.PI * band / 25;
+  const radius = 171 - 44 * Math.cos(crossSection);
   const rim = band === 0 || band === 25;
   const points = [];
   for (let i = 0; i < samples; i++) {
@@ -152,7 +212,7 @@ for (let band = 0; band < 26; band++) {
     points.push({
       y: radius * Math.sin(angle),
       z: radius * Math.cos(angle),
-      x: 11 * Math.sin(band * Math.PI / 25) * Math.cos(3 * angle + band * .12),
+      x: Math.sin(crossSection) * (22 + 6 * Math.cos(3 * angle + band * .12)),
       light: .5 + .5 * Math.cos(3 * angle - band * .095)
     });
   }
@@ -196,8 +256,11 @@ function dot(x, y, width, height, rgb, opacity) {
   }
 }
 
-function drawRing(layer, time, spacing) {
-  const yaw = .54 + .13 * Math.sin(time * .65 + layer * .6) + tilt * .24;
+function drawRing(layer, time, spacing, foreground) {
+  const yaw = .52 + .13 * Math.sin(time * .58 + layer * .38) + tilt * .24;
+  const pitch = .12 * Math.sin(time * .72 + layer * .45) + lift * .28;
+  const sinPitch = Math.sin(pitch);
+  const cosPitch = Math.cos(pitch);
   const spin = layer * .42 + time * (layer === 0 ? -.48 : .35);
   const sinYaw = Math.sin(yaw);
   const cosYaw = Math.cos(yaw);
@@ -209,12 +272,16 @@ function drawRing(layer, time, spacing) {
     for (const point of points) {
       const vertical = point.y * cosSpin - point.z * sinSpin;
       const radial = point.z * cosSpin + point.y * sinSpin;
-      const depth = radial * cosYaw - point.x * sinYaw - center * .45;
+      const localDepth = radial * cosYaw - point.x * sinYaw;
+      const rotatedDepth = localDepth * cosPitch + vertical * sinPitch;
+      if ((rotatedDepth > 0) !== foreground) continue;
+      const depth = rotatedDepth - center * .52;
       const perspective = 1450 / (1450 - depth);
       const x = center + radial * sinYaw + point.x * cosYaw;
-      const y = vertical + depth * lift * .24;
+      const y = vertical * cosPitch - localDepth * sinPitch;
       const size = (rim ? 2.3 : 1.15 + point.light * 1.45) * perspective;
-      const opacity = rim ? .85 : (.06 + .65 * point.light) * perspective;
+      const light = .72 + depth / 560 - y / 1200;
+      const opacity = Math.min(1, light * (rim ? .94 : .16 + .65 * point.light));
       dot(x * perspective, y * perspective, size, size, tint, opacity);
     }
   }
@@ -244,9 +311,11 @@ function draw(time) {
   cosine = Math.cos(rotation);
   sine = Math.sin(rotation);
   pixels.fill(0);
-  const spacing = 94 + 14 * Math.sin(time * .9);
-  for (let layer = 1; layer >= -1; layer--) drawRing(layer, time, spacing);
+  const spacing = 99 + 9 * Math.sin(time * .8);
+  // Pass the stream through the openings, behind the near arcs.
+  for (let layer = 1; layer >= -1; layer--) drawRing(layer, time, spacing, false);
   drawStream(time);
+  for (let layer = 1; layer >= -1; layer--) drawRing(layer, time, spacing, true);
   ctx.putImageData(image, 0, 0);
 }
 
