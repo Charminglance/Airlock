@@ -3,17 +3,17 @@ import argparse
 import json
 from pathlib import Path
 if __package__:
-    from . import gate, policy, review
+    from . import gate, ledger, policy, review
     from .isolated import IsolatedAgent
     from .core import strict_json, MODELS, preset, run_suite, validate_skill, verify
     from .ollama_adapter import Ollama
 else:
     import gate
+    import ledger
     import policy
     import review
     from isolated import IsolatedAgent
     from core import strict_json, MODELS, preset, run_suite, validate_skill, verify
-    from ollama_adapter import Ollama
 
 def main():
     parser = argparse.ArgumentParser(description="Airlock local skill regression gate")
@@ -23,6 +23,14 @@ def main():
     scan.add_argument("--baseline", type=Path)
     scan.add_argument("--trusted-hash", help="Independently obtained SHA-256 bundle fingerprint")
     scan.add_argument("--llm", choices=MODELS, help="Also request a local model review")
+    check_cmd = sub.add_parser("check", help="Check a skill against its approved baseline snapshot")
+    check_cmd.add_argument("skill", type=Path)
+    check_cmd.add_argument("--store", type=Path, help="Baseline store directory (default: ~/.airlock or $AIRLOCK_HOME)")
+    check_cmd.add_argument("--llm", choices=MODELS, help="Also request a local model review when new or changed")
+    approve_cmd = sub.add_parser("approve", help="Save the current skill snapshot as the approved baseline")
+    approve_cmd.add_argument("skill", type=Path)
+    approve_cmd.add_argument("--store", type=Path, help="Baseline store directory (default: ~/.airlock or $AIRLOCK_HOME)")
+    approve_cmd.add_argument("--allow-incomplete", action="store_true", help="Allow approving even if some files were skipped")
     run = sub.add_parser("run")
     candidates = run.add_mutually_exclusive_group()
     candidates.add_argument("--candidate", choices=["regression", "benign"], default="regression")
@@ -55,6 +63,21 @@ def main():
             parser.error(str(exc))
         print(json.dumps(result, indent=2))
         return {"NO_MATCHES": 0, "REVIEW": 3, "BLOCK": 2}[result["status"]]
+    if args.command == "check":
+        try:
+            result = ledger.check(args.skill, store=args.store, model=args.llm,
+                                  adapter=Ollama() if args.llm else None)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        print(json.dumps(result, indent=2))
+        return {"OK": 0, "REVIEW": 3}[result["status"]]
+    if args.command == "approve":
+        try:
+            result = ledger.approve(args.skill, store=args.store, allow_incomplete=args.allow_incomplete)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        print(json.dumps(result, indent=2))
+        return 0
     try:
         contract = strict_json(args.policy.read_text(encoding="utf-8")) if args.policy else None
         if args.policy and not isinstance(contract, dict):
