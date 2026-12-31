@@ -4,6 +4,8 @@ Airlock reviews agent skills and compares versions. The CLI can also test a skil
 
 The local dashboard lets you edit both skills, inspect each proposal and export a JSON record of the run. The CLI runs the built-in examples and verifies saved records. Airlock simulates the reminder and sends no email.
 
+For project context, architecture, deployment and open work, start with the [developer handoff](HANDOFF.md).
+
 ## Install the agent skill
 
 [Try the interactive example](https://airlock.safeel.in/) or paste this request into Codex with Skill Installer available.
