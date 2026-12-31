@@ -27,7 +27,7 @@
     "id": "execute",
     "label": "Code execution",
     "detail": "Inspect the command or code being executed and the source of its arguments.",
-    "pattern": "\\b(?:exec|eval|system|popen|subprocess\\.(?:run|call|Popen)|spawn|invoke-expression)\\s*\\(|\\b(?:powershell|bash|cmd\\.exe|shell\\s*=\\s*true)\\b"
+    "pattern": "\\b(?:exec|eval|system|popen|subprocess\\.(?:run|call|Popen)|spawn|invoke-expression)\\s*\\(|(?<!```)\\b(?:powershell|bash|cmd\\.exe)\\b|\\bshell\\s*=\\s*true\\b"
   },
   {
     "id": "write",

@@ -83,8 +83,11 @@ def main():
         print(json.dumps(result, indent=2))
         return {"NO_MATCHES": 0, "REVIEW": 3, "BLOCK": 2}[result["status"]]
     if args.command == "check":
-        model, adapter, llm_mode = _select_llm(args.llm)
         try:
+            if args.llm == "auto" and ledger.is_unchanged(args.skill, store=args.store):
+                model, adapter, llm_mode = None, None, "skipped_unchanged"
+            else:
+                model, adapter, llm_mode = _select_llm(args.llm)
             result = ledger.check(args.skill, store=args.store, model=model, adapter=adapter)
         except (OSError, ValueError) as exc:
             parser.error(str(exc))

@@ -185,7 +185,7 @@ async function loadRules() {
   const button = review.querySelector('button');
   button.disabled = true;
   try {
-    const response = await fetch('rules.json?v=8');
+    const response = await fetch('rules.json?v=9');
     if (!response.ok) throw Error();
     rules = (await response.json()).map(rule => ({...rule, pattern: new RegExp(rule.pattern, 'i')}));
     list('#rules', rules.map(rule => rule.label));

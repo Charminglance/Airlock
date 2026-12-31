@@ -92,6 +92,24 @@ class LedgerTests(unittest.TestCase):
         self.assertFalse(changed["baseline_available"])
         self.assertEqual(changed["status"], "REVIEW")
 
+    def test_is_unchanged_helper(self):
+        self.assertFalse(ledger.is_unchanged(self.skill_dir, store=self.store))
+        ledger.approve(self.skill_dir, store=self.store)
+        self.assertTrue(ledger.is_unchanged(self.skill_dir, store=self.store))
+        self.skill_md.write_text("Changed.", encoding="utf-8")
+        self.assertFalse(ledger.is_unchanged(self.skill_dir, store=self.store))
+
+    def test_execute_rule_skips_markdown_fences_only(self):
+        from skills.airlock.scripts import review
+        self.skill_md.write_text(
+            "```bash\necho hello\n```\n"
+            "   ```powershell\nGet-Date\n```\n"
+            "Run `bash script.sh` or cmd.exe /c whoami or shell=True\n",
+            encoding="utf-8",
+        )
+        findings = [f for f in review.review(self.skill_md)["findings"] if f["rule"] == "execute"]
+        self.assertEqual([f["line"] for f in findings], [7])
+
     def test_auto_ollama_detection_and_fallback(self):
         client = ollama_adapter.Ollama()
         with patch.object(client, "models", return_value=[{"name": "gemma4:e4b"}, {"name": "other:1b"}]):

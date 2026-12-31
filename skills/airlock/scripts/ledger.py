@@ -135,6 +135,17 @@ def _write_snapshot(target: Path, kind: str, inventory: dict[str, str], store: P
     return rel
 
 
+def is_unchanged(skill_path: Path, store: Path | None = None) -> bool:
+    """Fast read-only check whether a skill matches its approved fingerprint with no skipped files."""
+    target, _ = _resolve_target(skill_path)
+    store_dir = _ensure_separate_store(target, store or default_store())
+    entry = _load_lock(store_dir)["skills"].get(_skill_key(target))
+    if not entry:
+        return False
+    inventory, _, skipped = review.scan(target)
+    return not skipped and entry.get("fingerprint") == _fingerprint(inventory)
+
+
 def check(skill_path: Path, store: Path | None = None, *, model: str | None = None, adapter=None) -> dict:
     """Compare a skill against its approved baseline without modifying the store."""
     target, kind = _resolve_target(skill_path)
