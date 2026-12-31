@@ -14,6 +14,7 @@ else:
     import review
     from isolated import IsolatedAgent
     from core import strict_json, MODELS, preset, run_suite, validate_skill, verify
+    from ollama_adapter import Ollama
 
 LLM_CHOICES = ("auto", "none", *MODELS)
 

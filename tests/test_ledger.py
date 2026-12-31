@@ -134,13 +134,13 @@ class LedgerTests(unittest.TestCase):
     def test_cli_exit_codes(self):
         cli_path = Path("cli.py").resolve()
         new_run = subprocess.run(
-            [sys.executable, str(cli_path), "check", str(self.skill_dir), "--store", str(self.store), "--llm", "none"],
+            [sys.executable, str(cli_path), "check", str(self.skill_dir), "--store", str(self.store)],
             capture_output=True, text=True, check=False,
         )
-        self.assertEqual(new_run.returncode, 3)
+        self.assertEqual(new_run.returncode, 3, new_run.stderr)
         payload = json.loads(new_run.stdout)
         self.assertEqual(payload["state"], "NEW")
-        self.assertEqual(payload["llm_mode"], "disabled")
+        self.assertIn(payload["llm_mode"], ("rules_only", "ollama"))
 
         app_run = subprocess.run(
             [sys.executable, str(cli_path), "approve", str(self.skill_dir), "--store", str(self.store)],
