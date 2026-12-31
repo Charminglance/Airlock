@@ -192,167 +192,70 @@ footer { border-top: 1px solid var(--rule); flex-wrap: wrap; padding: 32px 0 }
   canvas { mask-image: linear-gradient(to right, transparent 3%, black 18%) }
 }
 #example { display: block }
-.demo-header, .controls, .report, #rules li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-.demo-header p { max-width: 57ch; margin: 16px 0 0 }
-#scenario { max-width: 75ch; margin-bottom: 0; color: var(--paper); font-size: 16px }
-#scenario + small { margin-top: 8px }
-#how { padding-top: 32px }
-.controls { padding: 20px 0; border-block: 1px solid var(--rule) }
-#play { min-width: 165px }
-.cases { display: flex; flex-wrap: wrap; gap: 6px }
-.cases button { padding: 10px 12px; border-radius: 6px }
-.cases button::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 7px;
-  border-radius: 50%;
-  background: var(--mint);
-}
-.cases .denied::before { background: var(--coral) }
-.cases button:hover { background: var(--hover) }
-.cases [aria-pressed=true] { background: var(--selected); color: var(--mint) }
-.diagram {
+.demo-header p { max-width: 58ch; margin: 16px 0 0 }
+#how { padding-top: 30px }
+#review {
   display: grid;
-  grid-template-columns: 31% 7% 27% 7% 28%;
+  grid-template-columns: minmax(0, 1fr) 9% minmax(0, .78fr);
   align-items: center;
-  padding: 36px 0;
 }
-.inputs { display: grid; gap: 16px; min-width: 0 }
-.diagram article {
-  min-width: 0;
-  padding: clamp(16px,1.55vw,26px);
+.inputs { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; min-width: 0 }
+.inputs label { font-weight: 600 }
+textarea, input[type=text] {
+  display: block;
+  width: 100%;
+  font: 15px/1.55 Consolas, monospace;
+  color: var(--paper);
+  background: var(--panel);
   border: 1px solid var(--panel-rule);
-  border-radius: 14px;
-  overflow-wrap: anywhere;
+  padding: 14px;
+  border-radius: 8px;
+  resize: vertical;
 }
-h3 { margin: 0 0 12px; font-size: 20px; letter-spacing: -.025em }
-.diagram p, .explain p { margin: 12px 0 0; font-size: 16px; line-height: 1.5 }
-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; margin: 0 }
-dt { color: var(--muted) }
-dd { margin: 0; font-family: Consolas,monospace }
-.action { background: var(--panel) }
-#proposal { color: var(--paper); margin-bottom: 20px }
+input[type=file] { width: 100%; min-width: 0; max-width: 100%; font: inherit; color: var(--muted) }
+input::file-selector-button { font: inherit; background: var(--selected); color: var(--mint); border: 0; padding: 9px; border-radius: 6px; cursor: pointer }
+.explain { margin-top: 14px }
+.explain label { display: block; margin: 12px 0 6px }
+.explain p, #finding { max-width: 72ch; font-size: 16px; margin: 14px 0 }
 summary, #download { color: var(--mint); cursor: pointer }
-summary { font-size: 15px }
-pre { white-space: pre-wrap; font: 13px/1.5 Consolas,monospace; margin-bottom: 0 }
-.diagram .policy { border-color: var(--fail-border) }
-.diagram .policy.pass { border-color: var(--success-border) }
-#rules { padding: 0; list-style: none; margin: 0 0 18px }
-#rules li { padding: 9px 0; border-bottom: 1px solid var(--rule); gap: 5px; font-size: 14px }
-#rules b { color: var(--mint) }
-#rules .failed { color: var(--coral) }
-#finding { font-size: 15px }
-.merge, .connector { position: relative; height: 2px; background: var(--panel-rule) }
-.merge { align-self: stretch; height: auto; background: none }
-.merge i {
-  position: absolute;
-  width: 50%;
-  height: 25%;
-  top: 25%;
-  border-top: 2px solid var(--panel-rule);
-  border-right: 2px solid var(--panel-rule);
-  border-top-right-radius: 16px;
-}
-.merge i + i { top: 50%; transform: scaleY(-1) }
-.merge::before { content: ""; position: absolute; inset: 50% 0 auto 50%; height: 2px; background: var(--panel-rule) }
-.connector::before, .merge::after {
+.action { padding: clamp(18px, 3vw, 38px); background: var(--panel); border-radius: 14px }
+h3 { margin: 0; font-size: 25px; letter-spacing: -.025em }
+#rules, #issues, #inventory { padding: 0; list-style: none; overflow-wrap: anywhere }
+#rules li, #issues li, #inventory li { padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 15px }
+#rules li::before { content: ""; display: inline-block; width: 7px; height: 7px; background: var(--mint); margin-right: 12px; border-radius: 50% }
+#rules { margin-bottom: 25px }
+#review button:disabled { opacity: .55; cursor: wait }
+.connector { position: relative; background: var(--panel-rule); height: 2px }
+.connector::before {
   content: "";
   position: absolute;
   right: 2px;
-  top: calc(50% - 4px);
+  top: -4px;
   width: 8px;
   height: 8px;
   border: solid var(--mint);
   border-width: 2px 2px 0 0;
   transform: rotate(45deg);
 }
-.report { padding: 20px; border-radius: 10px; background: var(--code-bg) }
-.report strong { margin-inline: 12px }
+.report { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 20px; border-radius: 10px; background: var(--code-bg); margin-top: 26px }
+.report strong { margin-right: 16px }
 #counts { color: var(--muted) }
-.explain { margin-top: 20px }
-.explain p { max-width: 72ch }
+#loading:empty { display: none }
 @media(prefers-reduced-motion:no-preference) {
-  .running .inputs article { animation: arrive .4s ease-out }
-  .running .merge i { animation: signal .65s ease-in-out .15s }
-  .running .merge::after { animation: signal .4s ease .55s }
-  .running .action { animation: arrive .45s ease-out .65s both }
-  .running .connector::after, .running .merge::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--mint);
-    transform-origin: left;
-    animation: transmit .5s ease-in-out 1s both;
-  }
-  .running .merge::before {
-    inset: 50% 0 auto 50%;
-    animation-delay: .25s;
-  }
-  @keyframes transmit {
-    from { transform: scaleX(0) }
-    to { transform: scaleX(1) }
-  }
-  .running #rules li { animation: arrive .25s ease-out 1.3s both }
-  .running #rules li:nth-child(2) { animation-delay: 1.5s }
-  .running #rules li:nth-child(3) { animation-delay: 1.7s }
-  .running #rules li:nth-child(4) { animation-delay: 1.9s }
-  .running #verdict, .running #finding { animation: arrive .35s ease-out 2.1s both }
-  @keyframes signal {
-    50% { border-color: var(--mint); filter: drop-shadow(0 0 3px var(--mint)) }
-  }
-  @keyframes arrive {
-    from { opacity: .25; transform: translateY(7px) }
-  }
+  #results { animation: slide-in .35s ease-out }
 }
-@media(max-width: 1050px) {
-  .diagram { grid-template-columns: minmax(0,1fr); padding: 24px 0 }
-  .inputs { grid-template-columns: repeat(2,minmax(0,1fr)) }
-  .merge, .connector { height: 42px; width: 2px; justify-self: center; background: var(--panel-rule) }
-  .merge::before { display: none }
-  .running .merge::before, .running .connector::after {
-    display: block;
-    inset: 0;
-    height: auto;
-    transform-origin: top;
-    animation-name: descend;
-  }
-  @keyframes descend {
-    from { transform: scaleY(0) }
-    to { transform: scaleY(1) }
-  }
-  .merge i { top: 0; height: 20px; width: 24vw; right: 0; border-width: 0 0 2px 2px; border-style: solid; border-color: var(--panel-rule); border-radius: 0 0 0 12px }
-  .merge i + i { top: 0; left: 0; transform: scaleX(-1) }
-  .merge::after, .connector::before { top: auto; bottom: 2px; right: -4px; transform: rotate(135deg) }
+@media(max-width: 780px) {
+  #review { grid-template-columns: minmax(0,1fr) }
+  .connector { width: 2px; height: 42px; justify-self: center }
+  .connector::before { top: auto; bottom: 2px; right: -4px; transform: rotate(135deg) }
 }
-@media(max-width: 680px) {
-  .inputs { grid-template-columns: 100% }
-  .controls { position: sticky; top: 0; background: var(--ink); z-index: 2; padding: 8px 0 }
-  .controls #play { padding: 8px 14px }
-  .cases { gap: 2px }
-  #proposal { min-height: 6em }
-  .merge i, nav a[href="#example"] { display: none }
-  .controls { gap: 4px }
-  .cases button { padding: 9px 7px }
+@media(max-width: 540px) {
+  nav a[href="#example"] { display: none }
   #counts { display: block; margin-top: 6px }
-  .demo-header .options button { padding: 10px 8px }
-  .diagram p { font-size: 15px }
-  dl { gap: 6px 10px; font-size: 13px }
 }
 @media(max-width: 360px) {
   nav a[href="#install"] { display: none }
   nav { gap: 10px; font-size: 13px }
 }
 
-#proposal mark { display: inline-block; max-width: 100% }
-@media (min-width:1051px) and (max-width:1250px), (max-width:360px) {
-  dl { grid-template-columns: 1fr; row-gap: 2px }
-  dd { margin-bottom: 5px }
-}
+@media(max-width: 360px) { .brand { font-size: 21px } nav { gap: 8px } }

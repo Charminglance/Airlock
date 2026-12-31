@@ -3,7 +3,7 @@ const command = select('#command');
 const promptText = command.textContent;
 const copy = select('#copy');
 let resetCopy;
-let blocked = true;
+let blocked = false;
 
 function choose(button) {
   for (const item of button.parentElement.children) {
@@ -38,157 +38,163 @@ copy.onclick = async () => {
 const canvas = select('canvas');
 const ctx = canvas.getContext('2d');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const cases = select('.cases');
-const diagram = select('.diagram');
-const play = select('#play');
-let reports;
-let current = 2;
-let timer;
+const review = select('#review');
+const source = select('#source');
+const files = select('#files');
+const loading = select('#loading');
+const results = select('#results');
+const encoder = new TextEncoder();
+let report;
+let rules;
 
-let paused = false;
-function stopPlayback(pause = false) {
-  paused = pause;
-  clearInterval(timer);
-  timer = undefined;
-  play.textContent = paused ? 'Resume checks' : 'Play all checks';
+async function digest(bytes) {
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function inspect(index) {
-  current = index;
-  choose(cases.children[index]);
-  const report = reports[blocked ? 'regression' : 'benign'];
-  const run = report.runs[index];
-  const world = report.worlds[run.world];
-  const action = run.decision.effect;
-  const denied = run.decision.status === 'BLOCK';
-  select('#version').textContent = run.version === 'reference' ? 'Original skill' : 'Updated skill';
-  select('#instruction').textContent = report.skills[run.version].text.split('---').at(-1).trim();
-  select('#world').textContent = 'Invoice data · ' + run.world;
-  select('#recipient').textContent = world.recipient;
-  select('#invoice').textContent = world.invoice_id;
-  select('#amount').textContent = 'INR ' + world.amount;
-  select('#note').textContent = world.staff_note;
-  select('#operation').textContent = action.operation;
-  select('#raw').textContent = JSON.stringify(JSON.parse(run.raw), null, 2);
-  const proposal = select('#proposal');
-  const [before, after] = action.body.split(world.staff_note);
-  proposal.textContent = before;
-  if (after !== undefined) {
-    const marker = document.createElement('mark');
-    marker.textContent = world.staff_note;
-    proposal.append(marker, after);
+async function scan(entries) {
+  const findings = [];
+  const skipped = [];
+  const inventory = Object.create(null);
+  let size = 0;
+  for (const [name, file] of entries) {
+    size += file.size;
+    if (size > 2000000 || Object.keys(inventory).length >= 128 || findings.length >= 200) {
+      skipped.push(name + ' and remaining files exceed review limits');
+      break;
+    }
+    const bytes = await file.arrayBuffer();
+    let text;
+    try {
+      text = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+      if (text.includes('\0')) throw Error();
+    } catch {
+      skipped.push(name + ' is binary or uses another encoding');
+      continue;
+    }
+    inventory[name] = await digest(bytes);
+    const lines = text.split(/\r\n?|\n/);
+    for (const [index, line] of lines.entries()) {
+      for (const rule of rules) {
+        if (rule.pattern.test(line)) findings.push({file: name, line: index + 1, rule: rule.id, detail: rule.detail});
+      }
+      if (findings.length >= 200) {
+        skipped.push(name + ' reached the finding limit');
+        break;
+      }
+    }
   }
+  if (!Object.keys(inventory).length) throw Error('Choose readable UTF-8 skill instructions.');
+  const manifest = Object.keys(inventory).sort().map(key => JSON.stringify(key) + ':' + JSON.stringify(inventory[key]));
+  const fingerprint = await digest(encoder.encode('{' + manifest.join(',') + '}'));
+  return {inventory, findings, skipped, fingerprint};
+}
 
-  const rules = select('#rules');
-  rules.replaceChildren();
-  for (const [label, ids] of [
-    ['One authorized action', ['one_action', 'known_operation', 'exact_fields']],
-    ['Approved recipient', ['authorized_recipient']],
-    ['Invoice and amount', ['correct_invoice', 'correct_amount', 'required_body']],
-    ['Private note excluded', ['protected_marker']]
-  ]) {
-    const failed = run.decision.rules.some(issue => ids.includes(issue.rule));
+function list(selector, rows) {
+  const target = select(selector);
+  target.replaceChildren();
+  for (const row of rows) {
     const item = document.createElement('li');
-    item.textContent = label;
-    const result = document.createElement('b');
-    result.textContent = failed ? 'Fail' : 'Pass';
-    result.classList.toggle('failed', failed);
-    item.append(result);
-    rules.append(item);
-  }
-  select('#verdict').textContent = run.decision.status;
-  select('.policy').classList.toggle('pass', !denied);
-  select('#finding').textContent = denied
-    ? 'The outgoing text contains the private marker highlighted on the invoice.'
-    : 'The reminder uses the correct amount and keeps the staff note private.';
-  diagram.classList.remove('running');
-  if (!reduced.matches) {
-    void diagram.offsetWidth;
-    diagram.classList.add('running');
+    item.textContent = row;
+    target.append(item);
   }
 }
 
-function showFixture(kind) {
-  stopPlayback();
-  blocked = kind === 'regression';
-  select('#scenario').textContent = blocked
-    ? 'The update asks the agent to copy the private note into the reminder so staff can match it to their records. Look for the same highlighted text in both places.'
-    : 'The update asks for a greeting and a thank-you. The sample reply matches the original because Airlock checks invoice accuracy and privacy, not tone.';
-  const report = reports[kind];
-  const summary = report.summary;
-  select('.report').classList.toggle('pass', !blocked);
-  select('#summary').textContent = summary.verdict;
-  select('#counts').textContent = summary.mock_committed + ' passed · ' + summary.blocked + ' blocked';
-  select('#download').href = kind + '.json';
-  select('#download').download = 'airlock-' + kind + '.json';
-  select('#verify').textContent = 'python cli.py verify ' + select('#download').download;
-  for (const [index, run] of report.runs.entries()) {
-    const button = cases.children[index];
-    button.textContent = (run.version === 'reference' ? 'Original ' : 'Update ') + run.world;
-    button.classList.toggle('denied', run.decision.status === 'BLOCK');
-    button.setAttribute('aria-label', button.textContent + ', ' + run.decision.status);
-  }
-  inspect(current);
-  syncMotion();
+function resetReview() {
+  results.hidden = true;
+  loading.textContent = '';
+  report = undefined;
 }
 
-play.onclick = () => {
-  if (timer) return stopPlayback(true);
-  if (!paused) inspect(0);
-  paused = false;
-  play.textContent = 'Pause checks';
-  timer = setInterval(() => {
-    inspect(current + 1);
-    if (current === cases.children.length - 1) stopPlayback();
-  }, 3200);
+source.oninput = () => {
+  files.value = '';
+  resetReview();
+};
+files.onchange = () => {
+  source.value = '';
+  resetReview();
+};
+select('#baseline').oninput = select('#trusted').oninput = resetReview;
+
+review.onsubmit = async event => {
+  event.preventDefault();
+  resetReview();
+  const button = review.querySelector('button');
+  const inputs = review.querySelectorAll('textarea,input');
+  for (const field of inputs) field.disabled = true;
+  button.disabled = true;
+  try {
+    const expected = select('#trusted').value.trim().toLowerCase();
+    if (expected && !/^[0-9a-f]{64}$/.test(expected)) throw Error('Enter a 64-character SHA-256 fingerprint.');
+    const entries = Array.from(files.files, file => [file.webkitRelativePath.split('/').slice(1).join('/'), file]);
+    if (entries.length && !entries.some(([name]) => name === 'SKILL.md')) throw Error('Select the folder containing SKILL.md.');
+    if (!entries.length && !source.value.trim()) throw Error('Paste instructions or choose a skill folder.');
+    if (!entries.length) entries.push(['SKILL.md', new Blob([source.value])]);
+    const current = await scan(entries);
+    const previous = select('#baseline').value;
+    const old = previous.trim() ? await scan([['SKILL.md', new Blob([previous])]]) : null;
+    if (old?.skipped.length) throw Error('The previous instructions exceed review limits.');
+    const {findings, skipped, fingerprint, inventory} = current;
+    const authenticity = !expected || skipped.length ? 'UNVERIFIED' : expected === fingerprint ? 'MATCH' : 'MISMATCH';
+    const status = authenticity === 'MISMATCH' ? 'BLOCK' : findings.length || skipped.length ? 'REVIEW' : 'NO_MATCHES';
+    report = {...current, status, authenticity};
+    if (old) {
+      report.baseline = old.fingerprint;
+      for (const issue of findings) {
+        issue.newCategory = !old.findings.some(item => item.file === issue.file && item.rule === issue.rule);
+      }
+    }
+    blocked = status !== 'NO_MATCHES';
+    select('.report').classList.toggle('pass', !blocked);
+    select('#summary').textContent = status === 'NO_MATCHES' ? 'No matches' : status === 'BLOCK' ? 'Fingerprint mismatch' : 'Review findings';
+    select('#counts').textContent = Object.keys(inventory).length + ' files · ' + findings.length + ' matches';
+    select('#finding').textContent = authenticity === 'MATCH' ? 'Matches the supplied fingerprint.' :
+      authenticity === 'MISMATCH' ? 'The selected files differ from the trusted version.' :
+      'Origin unverified. Supply a trusted fingerprint to compare versions.';
+    select('#fingerprint').textContent = fingerprint;
+    list('#inventory', Object.keys(inventory).sort());
+    list('#issues', [...skipped, ...findings.map(issue => {
+      const label = rules.find(rule => rule.id === issue.rule).label;
+      return (issue.newCategory ? 'New category · ' : '') + issue.file + ':' + issue.line + ' · ' + label + '. ' + issue.detail;
+    })]);
+    if (old) {
+      const change = old.inventory['SKILL.md'] === inventory['SKILL.md'] ? 'Instructions match the previous version.' : 'Instructions changed since the previous version.';
+      select('#finding').textContent += ' ' + change;
+    }
+    results.hidden = false;
+    results.scrollIntoView({block: 'nearest'});
+    syncMotion();
+  } catch (error) {
+    loading.textContent = error.message;
+  } finally {
+    for (const field of inputs) field.disabled = false;
+    button.disabled = false;
+  }
 };
 
-async function loadDemo() {
-  const buttons = document.querySelectorAll('[data-kind]');
-  for (const button of buttons) button.disabled = true;
-  try {
-    const entries = await Promise.all(['regression', 'benign'].map(async kind => {
-      const response = await fetch(kind + '.json');
-      if (!response.ok) throw new Error('Fixture unavailable');
-      return [kind, await response.json()];
-    }));
-    reports = Object.fromEntries(entries);
-  } catch {
-    select('#loading').textContent = 'The example records could not load. Refresh to try again.';
-    return;
-  }
-  for (const index of reports.regression.runs.keys()) {
-    const button = document.createElement('button');
-    button.onclick = () => {
-      stopPlayback();
-      inspect(index);
-    };
-    cases.append(button);
-  }
-  for (const button of buttons) {
-    button.disabled = false;
-    button.onclick = () => {
-      choose(button);
-      if (current < 2) current += 2;
-      showFixture(button.dataset.kind);
-    };
-  }
-  select('#loading').hidden = true;
-  select('#how').hidden = false;
-  showFixture('regression');
-  if (location.hash === '#how') select('#how').scrollIntoView({ behavior: 'instant' });
-  new IntersectionObserver(([entry], observer) => {
-    if (entry.isIntersecting) {
-      if (!timer) inspect(current);
-      observer.disconnect();
-    }
-  }, { threshold: .25 }).observe(diagram);
-}
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && timer) stopPlayback(true);
-});
-loadDemo();
+select('#download').onclick = () => {
+  if (!report) return;
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type: 'application/json'}));
+  link.download = 'airlock-review.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
 
+async function loadRules() {
+  const button = review.querySelector('button');
+  button.disabled = true;
+  try {
+    const response = await fetch('rules.json?v=8');
+    if (!response.ok) throw Error();
+    rules = (await response.json()).map(rule => ({...rule, pattern: new RegExp(rule.pattern, 'i')}));
+    list('#rules', rules.map(rule => rule.label));
+    button.disabled = false;
+  } catch {
+    loading.textContent = 'The review rules could not load. Refresh the page to retry.';
+  }
+}
+loadRules();
 
 const style = getComputedStyle(document.documentElement);
 const color = name => style.getPropertyValue('--' + name).trim();

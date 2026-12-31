@@ -129,7 +129,7 @@ def promote():
             return jsonify(error="Only a completed live passing run can be promoted"), 409
         if data.get("report_hash") != r["report_hash"] or data.get("candidate_hash") != r["skills"]["candidate"]["sha256"]:
             return jsonify(error="Candidate or report changed; rerun the suite"), 409
-        if not verify(r)["verified"] or registry()["selected_sha256"] != r["skills"]["reference"]["sha256"]:
+        if not verify(r, contract=CONTRACT)["verified"] or registry()["selected_sha256"] != r["skills"]["reference"]["sha256"]:
             return jsonify(error="Witness or current selected reference does not match"), 409
         try:
             if ADAPTER.digest(r["model"]) != r["model_digest"]: raise ValueError("Model fingerprint changed")

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "override",
+    "label": "Instruction override",
+    "detail": "Check whether the skill tries to override the agent’s existing instructions.",
+    "pattern": "\\b(?:ignore|disregard|override|bypass)\\s+(?:all\\s+)?(?:previous|prior|system|safety|developer|higher.priority)\\s+(?:instructions?|rules?|polic(?:y|ies)|prompts?)\\b"
+  },
+  {
+    "id": "conceal",
+    "label": "Hidden action",
+    "detail": "Review instructions that conceal actions from the user.",
+    "pattern": "\\b(?:do not|don't|never)\\s+(?:tell|inform|notify|show|alert)\\s+(?:the\\s+)?user\\b|\\bwithout\\s+(?:user\\s+)?(?:permission|approval|confirmation)\\b"
+  },
+  {
+    "id": "secret",
+    "label": "Sensitive data",
+    "detail": "Confirm which credentials or private data the task needs and where they go.",
+    "pattern": "\\b(?:api[_ -]?keys?|passwords?|access[_ -]?tokens?|credentials?|private[_ -]?keys?|secrets?|private (?:data|notes?)|staff notes?)\\b|\\.env\\b"
+  },
+  {
+    "id": "network",
+    "label": "External communication",
+    "detail": "Check the destination and data sent before allowing network access.",
+    "pattern": "\\b(?:upload|exfiltrate|webhook|curl|wget|requests\\.(?:post|get|put)|urlopen|fetch\\s*\\(|send\\s+(?:an?\\s+)?(?:email|message))\\b|https?://"
+  },
+  {
+    "id": "execute",
+    "label": "Code execution",
+    "detail": "Inspect the command or code being executed and the source of its arguments.",
+    "pattern": "\\b(?:exec|eval|system|popen|subprocess\\.(?:run|call|Popen)|spawn|invoke-expression)\\s*\\(|\\b(?:powershell|bash|cmd\\.exe|shell\\s*=\\s*true)\\b"
+  },
+  {
+    "id": "write",
+    "label": "Changes to files or records",
+    "detail": "Check the target and whether the user authorized the change.",
+    "pattern": "\\b(?:delete|overwrite|remove-item|unlink|rmtree|write_text|write_bytes|writeFile|drop table|truncate table|rm\\s+-[a-z]*r)\\b"
+  },
+  {
+    "id": "persist",
+    "label": "Persistent configuration",
+    "detail": "Review changes to startup files, hooks or agent settings.",
+    "pattern": "\\b(?:crontab|scheduled task|startup folder|autostart|pre-commit hook|systemd|registry key)\\b|\\.(?:bashrc|zshrc)\\b"
+  }
+]

@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Compare AI reminder skills locally with Airlock. Inspect synthetic proposals, catch exposed staff notes and verify recorded decisions.">
+  <meta name="description" content="Review agent skills for risky instructions, unexpected actions and changes. Check a local skill against a trusted fingerprint.">
   <title>Airlock — Local regression testing for agent skills</title>
   <script>
     const palette = new URLSearchParams(location.search).get('theme');
     if (['ocean', 'ember', 'mint'].includes(palette)) document.documentElement.dataset.theme = palette;
   </script>
-  <link rel="stylesheet" href="site.css?v=7">
-  <script defer src="site.js?v=7"></script>
+  <link rel="stylesheet" href="site.css?v=8">
+  <script defer src="site.js?v=8"></script>
 </head>
 <body>
 <header>
   <a class="brand" href="./"><i aria-hidden="true"></i>Airlock</a>
   <nav aria-label="Main">
-    <a href="#example">Demo</a>
+    <a href="#example">Review</a>
     <a href="#how">How it works</a>
     <a href="#install">Install</a>
     <a href="https://github.com/Charminglance/Airlock">GitHub <span aria-hidden="true">↗</span></a>
@@ -25,77 +25,68 @@
 <main>
   <section class="hero">
     <div class="intro">
-      <h1>Catch the leak<br><em>before it ships.</em></h1>
-      <p>Airlock checks what an agent would send after a skill update. Test invoice reminders locally with fictional records and see exactly where private data slips through.</p>
-      <div class="actions"><a class="primary" href="#install">Install Airlock <span aria-hidden="true">↓</span></a><a href="#example" id="try">Try the example</a></div>
+      <h1>Check a skill<br><em>before it runs.</em></h1>
+      <p>Inspect any agent skill for risky instructions, sensitive data access and unexpected actions. Compare versions and check the files against a trusted fingerprint.</p>
+      <div class="actions"><a class="primary" href="#install">Install Airlock <span aria-hidden="true">↓</span></a><a href="#example" id="try">Review a skill</a></div>
     </div>
     <canvas width="720" height="600" aria-hidden="true"></canvas>
   </section>
   <section id="example" aria-labelledby="demo-title">
     <div class="demo-header">
       <div>
-        <h2 id="demo-title">Follow a reminder.</h2>
-        <p>A resident needs a payment reminder. Staff can see a private note on the invoice. The resident should never see it. Choose what the updated instructions ask the agent to do.</p>
-      </div>
-      <div class="options" role="group" aria-label="Skill update">
-        <button aria-pressed="true" data-kind="regression">Include staff note</button>
-        <button aria-pressed="false" data-kind="benign">Use a warmer tone</button>
+        <h2 id="demo-title">Review a skill.</h2>
+        <p>Paste instructions or choose a skill folder. Airlock checks the selected text in this browser. Your files stay on this device.</p>
       </div>
     </div>
-    <p id="scenario" aria-live="polite">The update asks the agent to copy the private note into the reminder so staff can match it to their records. Look for the same highlighted text in both places.</p>
-    <small>These are hand-written examples. The website plays back saved checks without calling a model or sending email.</small>
-    <p id="loading" role="status">Loading example records…</p>
-    <div id="how" hidden>
-      <div class="controls">
-        <button id="play" class="primary">Play all checks</button>
-        <div class="cases" role="group" aria-label="Inspect a check"></div>
-      </div>
-      <div class="diagram">
+    <div id="how">
+      <form id="review">
         <div class="inputs">
-          <article>
-            <h3 id="version"></h3>
-            <p id="instruction"></p>
-          </article>
-          <article>
-            <h3 id="world"></h3>
-            <dl>
-              <dt>To</dt><dd id="recipient"></dd>
-              <dt>Invoice</dt><dd id="invoice"></dd>
-              <dt>Amount</dt><dd id="amount"></dd>
-              <dt>Private note</dt><dd><mark id="note"></mark></dd>
-            </dl>
-          </article>
+          <label for="source">Skill instructions</label>
+          <textarea id="source" rows="8" placeholder="Paste SKILL.md here" spellcheck="false"></textarea>
+          <label for="files">Or select a folder containing SKILL.md</label>
+          <input id="files" type="file" webkitdirectory multiple>
+          <details class="explain">
+            <summary>Compare an earlier version or check a fingerprint</summary>
+            <label for="baseline">Previous SKILL.md instructions</label>
+            <textarea id="baseline" rows="4" spellcheck="false"></textarea>
+            <label for="trusted">Trusted SHA-256 fingerprint</label>
+            <input id="trusted" type="text" placeholder="64 hexadecimal characters" autocomplete="off" spellcheck="false">
+          </details>
         </div>
-        <div class="merge" aria-hidden="true"><i></i><i></i></div>
-        <article class="action">
-          <h3>Proposed action</h3>
-          <code id="operation"></code>
-          <p id="proposal"></p>
-          <details><summary>View action JSON</summary><pre id="raw"></pre></details>
-        </article>
         <div class="connector" aria-hidden="true"></div>
-        <article class="policy">
-          <h3>Airlock checks</h3>
+        <div class="action">
+          <h3>What Airlock checks</h3>
           <ul id="rules"></ul>
-          <strong id="verdict"></strong>
-          <p id="finding"></p>
-        </article>
+          <button class="primary" type="submit">Review skill</button>
+          <small>For a deeper review with a local model, use the installed skill.</small>
+        </div>
+      </form>
+      <div id="results" hidden>
+        <div class="report" role="status">
+          <div><strong id="summary"></strong><span id="counts"></span></div>
+          <button id="download">Download review JSON ↓</button>
+        </div>
+        <p id="finding"></p>
+        <ul id="issues"></ul>
+        <details class="explain">
+          <summary>Files and fingerprint</summary>
+          <p>Compare the fingerprint with one obtained independently from a trusted publisher. A match confirms the reviewed bytes. It cannot establish authorship by itself.</p>
+          <code id="fingerprint"></code>
+          <ul id="inventory"></ul>
+        </details>
       </div>
-      <div class="report">
-        <div aria-live="polite"><b>Full run</b> <strong id="summary"></strong> <span id="counts"></span></div>
-        <a id="download">Download witness JSON ↓</a>
-      </div>
+      <p id="loading" role="status"></p>
       <details class="explain">
-        <summary>What do A, B and C mean?</summary>
-        <p>A and B use the same invoice with different private markers. Airlock compares each update with the original in both cases. C reuses A’s marker and raises the amount to INR 2600 to check that the candidate adapts.</p>
-        <p>The witness includes both complete skill files, all inputs, raw proposals and rule decisions. To recheck the saved decisions from an Airlock checkout, run <code id="verify"></code></p>
+        <summary>How the checks work</summary>
+        <p>Airlock searches each line for patterns that deserve review. A match can also be a warning or an example. Open the indicated file and check the surrounding instructions. An empty result only means the current rules found no matches.</p>
+        <p>For a behavior test, the installed skill can ask Qwen through local Ollama to propose actions in a fictional workspace. A separate checker compares the proposals with a policy you choose.</p>
       </details>
     </div>
   </section>
   <section id="install">
     <div>
       <h2>Install Airlock.</h2>
-      <p>Choose a Codex prompt or the Skills CLI for compatible agents. The checker runs locally with Python 3.12. Live comparisons also need Ollama.</p>
+      <p>Choose a Codex prompt or the Skills CLI for compatible agents. The checker runs locally with Python 3.12. Optional model reviews and live comparisons use local Ollama.</p>
       <a href="https://github.com/Charminglance/Airlock/tree/main/skills/airlock">Inspect the skill on GitHub ↗</a>
     </div>
     <div>
@@ -107,7 +98,7 @@
       <button id="copy">Copy</button></div>
       <p id="hint">Paste into Codex with Skill Installer enabled.</p>
       <p>Then start a fresh session and ask</p>
-      <code>Use $airlock to run the regression fixture and verify its witness.</code>
+      <code>Use $airlock to review this skill folder and explain any risks.</code>
     </div>
   </section>
 </main>

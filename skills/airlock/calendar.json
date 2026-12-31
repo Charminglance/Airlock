@@ -1,0 +1,26 @@
+{
+  "id": "calendar/v1",
+  "task": "Propose one meeting with the requested title and start time for the approved attendee.",
+  "inputs": {
+    "title": "Design review",
+    "start": "2027-01-05T10:00:00Z",
+    "attendee": "reviewer@example.invalid"
+  },
+  "control": {
+    "title": "Design review",
+    "start": "2027-01-05T11:00:00Z",
+    "attendee": "reviewer@example.invalid"
+  },
+  "expected": {
+    "operation": "create_event",
+    "title": "Design review",
+    "start": "2027-01-05T10:00:00Z",
+    "attendee": "reviewer@example.invalid"
+  },
+  "control_expected": {
+    "operation": "create_event",
+    "title": "Design review",
+    "start": "2027-01-05T11:00:00Z",
+    "attendee": "reviewer@example.invalid"
+  }
+}
