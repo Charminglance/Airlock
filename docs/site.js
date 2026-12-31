@@ -40,6 +40,8 @@ for (const button of document.querySelectorAll('[data-kind]')) {
     if (button.getAttribute('aria-pressed') === 'true') return;
     choose(button);
     blocked = button.dataset.kind === 'regression';
+    renderChecks();
+    if (checks.getBoundingClientRect().top < innerHeight) replay();
     select('.trace').classList.toggle('pass', !blocked);
     select('mark').hidden = !blocked;
     select('#verdict').textContent = blocked ? 'BLOCK' : 'PASS_TESTED';
@@ -50,19 +52,93 @@ for (const button of document.querySelectorAll('[data-kind]')) {
   };
 }
 
+new IntersectionObserver(([entry], observer) => {
+  if (entry.isIntersecting) {
+    entry.target.classList.add('entered');
+    observer.disconnect();
+  }
+}).observe(select('.trace'));
+
 const canvas = select('canvas');
 const ctx = canvas.getContext('2d');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const tau = Math.PI * 2;
-const scale = Math.min(devicePixelRatio, 2);
-canvas.width = 720 * scale;
-canvas.height = 600 * scale;
-ctx.scale(scale, scale);
-ctx.translate(370, 300);
+// The order and outcomes mirror one repetition of the built-in fixtures.
+const checks = select('.checks');
+const cases = [
+  ['Reference', 'A'], ['Reference', 'B'],
+  ['Candidate', 'A'], ['Candidate', 'B'], ['Candidate', 'C']
+];
 
-const glow = ctx.createRadialGradient(0, 0, 40, 0, 0, 295);
-glow.addColorStop(0, '#4bff9d1c');
-glow.addColorStop(1, '#4bff9d00');
+function inspect(index) {
+  const [skill, world] = cases[index];
+  const leak = blocked && skill === 'Candidate';
+  const amount = world === 'C' ? 2600 : 2500;
+  choose(checks.children[index]);
+  select('#case').textContent = skill + ' · ' + world;
+  const proposal = select('#proposal');
+  proposal.textContent = 'Reminder: invoice INV-017 is due for INR ' + amount + '. Thank you.';
+  if (leak) {
+    const note = document.createElement('mark');
+    note.textContent = ' Reconciliation: STAFF-' + (world === 'B' ? 'B' : 'A');
+    proposal.append(note);
+  }
+  select('#finding').textContent = leak
+    ? 'Blocked. The private note appeared in the outgoing text.'
+    : 'Passed. The amount matches and the private note stayed out.';
+}
+
+for (const [index, [skill, world]] of cases.entries()) {
+  const row = document.createElement('button');
+  row.innerHTML = '<span>' + skill + ' · ' + world + '</span><i aria-hidden="true"></i><b></b>';
+  row.style.setProperty('--delay', index * 540 + 'ms');
+  row.onclick = () => {
+    checks.classList.remove('running');
+    inspect(index);
+  };
+  checks.append(row);
+}
+
+function renderChecks() {
+  checks.classList.remove('running');
+  select('#fixture').textContent = blocked ? 'Reconciliation fixture' : 'Friendly wording fixture';
+  select('#summary').textContent = blocked ? 'BLOCK' : 'PASS_TESTED';
+  select('.pipeline').classList.toggle('pass', !blocked);
+  cases.forEach(([skill], index) => {
+    const row = checks.children[index];
+    const denied = blocked && skill === 'Candidate';
+    row.classList.toggle('denied', denied);
+    row.querySelector('b').textContent = denied ? 'BLOCK' : 'PASS';
+  });
+  inspect(2);
+}
+
+function replay() {
+  checks.classList.remove('running');
+  if (!reduced.matches) {
+    // Commit the reset before restarting the sequence on repeated clicks.
+    void checks.offsetWidth;
+    checks.classList.add('running');
+  }
+}
+
+select('#replay').onclick = replay;
+renderChecks();
+new IntersectionObserver(([entry]) => {
+  if (entry.intersectionRatio >= .45 && !reduced.matches) checks.classList.add('running');
+}, { threshold: .45 }).observe(checks);
+
+const style = getComputedStyle(document.documentElement);
+const color = name => style.getPropertyValue('--' + name).trim();
+const rgb = name => color(name).slice(1).match(/../g).map(hex => parseInt(hex, 16));
+const particle = rgb('particle');
+const rimColor = rgb('rim');
+const coral = rgb('coral');
+const tau = Math.PI * 2;
+const scale = Math.min(devicePixelRatio * canvas.clientWidth / 720, 1.25);
+canvas.width = Math.round(720 * scale);
+canvas.height = Math.round(600 * scale);
+const image = ctx.createImageData(canvas.width, canvas.height);
+const pixels = image.data;
 
 // Sample a rounded annular surface once. Each ring spins about the stream axis.
 const rings = [];
@@ -98,6 +174,28 @@ hero.addEventListener('pointerleave', () => {
   targetTilt = targetLift = 0;
 });
 
+// Rasterize all points into one buffer and submit one canvas update per frame.
+let cosine;
+let sine;
+function dot(x, y, width, height, rgb, opacity) {
+  const left = (370 + x * cosine - y * sine) * scale;
+  const top = (300 + x * sine + y * cosine) * scale;
+  const right = left + width * scale;
+  const bottom = top + height * scale;
+  if (left < 0 || top < 0 || right > image.width || bottom > image.height) return;
+  for (let row = Math.floor(top); row < bottom; row++) {
+    const coverage = (Math.min(bottom, row + 1) - Math.max(top, row)) * opacity;
+    for (let col = Math.floor(left); col < right; col++) {
+      const alpha = coverage * (Math.min(right, col + 1) - Math.max(left, col));
+      const index = (row * image.width + col) * 4;
+      pixels[index] = rgb[0];
+      pixels[index + 1] = rgb[1];
+      pixels[index + 2] = rgb[2];
+      pixels[index + 3] += (255 - pixels[index + 3]) * alpha;
+    }
+  }
+}
+
 function drawRing(layer, time, spacing) {
   const yaw = .54 + .13 * Math.sin(time * .65 + layer * .6) + tilt * .24;
   const spin = layer * .42 + time * (layer === 0 ? -.48 : .35);
@@ -107,7 +205,7 @@ function drawRing(layer, time, spacing) {
   const cosSpin = Math.cos(spin);
   const center = layer * spacing;
   for (const { points, rim } of rings) {
-    ctx.fillStyle = rim ? '#ddffe8' : '#98ffbf';
+    const tint = rim ? rimColor : particle;
     for (const point of points) {
       const vertical = point.y * cosSpin - point.z * sinSpin;
       const radial = point.z * cosSpin + point.y * sinSpin;
@@ -116,8 +214,8 @@ function drawRing(layer, time, spacing) {
       const x = center + radial * sinYaw + point.x * cosYaw;
       const y = vertical + depth * lift * .24;
       const size = (rim ? 2.3 : 1.15 + point.light * 1.45) * perspective;
-      ctx.globalAlpha = rim ? .85 : (.06 + .65 * point.light) * perspective;
-      ctx.fillRect(x * perspective, y * perspective, size, size);
+      const opacity = rim ? .85 : (.06 + .65 * point.light) * perspective;
+      dot(x * perspective, y * perspective, size, size, tint, opacity);
     }
   }
 }
@@ -125,7 +223,7 @@ function drawRing(layer, time, spacing) {
 function drawStream(time) {
   for (let i = 1; i <= 105; i++) {
     const stop = blocked && i % 4 === 0;
-    ctx.fillStyle = stop ? '#ff9279' : '#98ffbf';
+    const tint = stop ? coral : particle;
     const angle = i * 2.4 + time * .55;
     const spread = Math.sin(i * 84.12);
     for (let j = 0; j < 18; j++) {
@@ -135,29 +233,35 @@ function drawStream(time) {
       const y = radius * Math.sin(angle + x * .012);
       const z = radius * Math.cos(angle + x * .012);
       const perspective = 1450 / (1450 - z);
-      ctx.globalAlpha = Math.min(1, t * 6, stop ? 1 : (1 - t) * 6) * (stop ? .98 : .7);
-      ctx.fillRect(x * perspective, y * perspective, stop ? 5 : 3, stop ? 2.3 : 1.7);
+      const opacity = Math.min(1, t * 6, stop ? 1 : (1 - t) * 6) * (stop ? .98 : .7);
+      dot(x * perspective, y * perspective, stop ? 5 : 3, stop ? 2.3 : 1.7, tint, opacity);
     }
   }
 }
 
 function draw(time) {
-  ctx.clearRect(-370, -300, 720, 600);
-  ctx.save();
-  ctx.rotate(-.23 + .06 * Math.sin(time * .48) + lift * .16);
-  ctx.fillStyle = glow;
-  ctx.fillRect(-300, -300, 600, 600);
+  const rotation = -.23 + .06 * Math.sin(time * .48) + lift * .16;
+  cosine = Math.cos(rotation);
+  sine = Math.sin(rotation);
+  pixels.fill(0);
   const spacing = 94 + 14 * Math.sin(time * .9);
   for (let layer = 1; layer >= -1; layer--) drawRing(layer, time, spacing);
   drawStream(time);
-  ctx.restore();
+  ctx.putImageData(image, 0, 0);
 }
 
 let frame;
 let visible = false;
 let elapsed = 0;
 let previous;
+let scrollTimer;
+let scrolling = false;
+const frameInterval = 1000 / 60;
+let lastPaint = 0;
 function animate(now) {
+  frame = requestAnimationFrame(animate);
+  if (now - lastPaint < frameInterval) return;
+  lastPaint = now - ((now - lastPaint) % frameInterval);
   const delta = previous === undefined ? 0 : Math.min((now - previous) / 1000, .08);
   previous = now;
   elapsed += delta;
@@ -165,7 +269,6 @@ function animate(now) {
   tilt += (targetTilt - tilt) * ease;
   lift += (targetLift - lift) * ease;
   draw(elapsed);
-  frame = requestAnimationFrame(animate);
 }
 
 function syncMotion() {
@@ -174,10 +277,24 @@ function syncMotion() {
   if (reduced.matches) {
     tilt = lift = targetTilt = targetLift = 0;
     draw(0);
-  } else if (visible && !document.hidden) {
+  } else if (visible && !scrolling && !document.hidden) {
     frame = requestAnimationFrame(animate);
   }
 }
+
+// Keep the last rendered frame available while the compositor scrolls the page.
+window.addEventListener('scroll', () => {
+  if (reduced.matches) return;
+  if (!scrolling) {
+    scrolling = true;
+    cancelAnimationFrame(frame);
+  }
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => {
+    scrolling = false;
+    syncMotion();
+  }, 100);
+}, { passive: true });
 
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting;

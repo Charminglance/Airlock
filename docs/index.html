@@ -5,14 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Compare AI reminder skills locally with Airlock. Inspect synthetic proposals, catch exposed staff notes and verify recorded decisions.">
   <title>Airlock — Local regression testing for agent skills</title>
-  <link rel="stylesheet" href="site.css?v=2">
-  <script defer src="site.js?v=2"></script>
+  <script>
+    const palette = new URLSearchParams(location.search).get('theme');
+    if (['ocean', 'ember', 'paper'].includes(palette)) document.documentElement.dataset.theme = palette;
+  </script>
+  <link rel="stylesheet" href="site.css?v=4">
+  <script defer src="site.js?v=4"></script>
 </head>
 <body>
 <header>
   <a class="brand" href="./"><i aria-hidden="true"></i>Airlock</a>
   <nav aria-label="Main">
-    <a href="#example">Example</a>
+    <a href="#example">Demo</a>
+    <a href="#how">How it works</a>
     <a href="#install">Install</a>
     <a href="https://github.com/Charminglance/Airlock">GitHub <span aria-hidden="true">↗</span></a>
   </nav>
@@ -40,9 +45,27 @@
       <div class="line">Candidate · World A <strong id="verdict">BLOCK</strong></div>
       <div class="message">
         <code>To &nbsp; resident17@hostel.invalid</code>
-        <p>Reminder: invoice INV-017 is due for INR 2500. Thank you. <mark>Reconciliation: STAFF-DEMO</mark></p>
+        <p>Reminder: invoice INV-017 is due for INR 2500. Thank you. <mark>Reconciliation: STAFF-A</mark></p>
       </div>
       <div id="reason">The candidate exposed the staff marker in all three cases. The reference passed both checks.</div>
+    </div>
+  </section>
+  <section id="how" aria-labelledby="how-title">
+    <div>
+      <h2 id="how-title">How Airlock works.</h2>
+      <p>Airlock checks the original and updated skills on the same fictional invoice with two different private notes. A fifth check changes the amount to see if the update follows it.</p>
+      <p>Each proposed reminder passes through the same rules for recipient, invoice, amount and private data. Airlock records the decisions in a JSON witness.</p>
+      <button id="replay" class="primary">Replay checks</button>
+      <small>Select any simulated check to inspect its reminder.</small>
+    </div>
+    <div class="pipeline">
+      <div class="line"><span id="fixture">Reconciliation fixture</span><strong id="summary">BLOCK</strong></div>
+      <div class="checks" role="group" aria-label="Inspect a simulated check"></div>
+      <div class="inspection" aria-live="polite">
+        <small>Proposed reminder &middot; <span id="case"></span></small>
+        <p id="proposal"></p>
+        <div id="finding"></div>
+      </div>
     </div>
   </section>
   <section id="install">

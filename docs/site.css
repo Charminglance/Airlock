@@ -11,12 +11,83 @@
   --muted: #b3c3bc;
   --rule: #30403a;
   --ink: #09110f;
+  --panel: #12201a;
+  --selected: #284539;
+  --hover: #20352c;
+  --panel-rule: #385146;
+  --code-bg: #15241f;
+  --mark-bg: #492921;
+  --mark-text: #ffb7a7;
+  --success-border: #659f76;
+  --fail-border: #855849;
+  --particle: #98ffbf;
+  --rim: #ddffe8;
+  --glow: #4bff9d1c;
   --coral: #ff9580;
   background: var(--ink);
   color: var(--paper);
   font: 500 16px/1.5 Space, sans-serif;
   scroll-behavior: smooth;
   scrollbar-color: var(--rule) var(--ink);
+}
+/* Preview palettes share the homepage structure and interactive states. */
+[data-theme="ocean"] {
+  --ink: #081329;
+  --paper: #f1f6ff;
+  --muted: #b1c4df;
+  --mint: #6adfff;
+  --coral: #ffae89;
+  --rule: #293e60;
+  --panel: #122340;
+  --selected: #174360;
+  --hover: #16314f;
+  --panel-rule: #345272;
+  --code-bg: #132844;
+  --success-border: #448ca9;
+  --particle: #62bbff;
+  --rim: #d4fcff;
+  --glow: #378aff2b;
+}
+[data-theme="ember"] {
+  --ink: #1b1019;
+  --paper: #fff2e6;
+  --muted: #d4bfc5;
+  --mint: #ffbf6c;
+  --coral: #ff8cae;
+  --rule: #533441;
+  --panel: #321d28;
+  --selected: #5b312b;
+  --hover: #432432;
+  --panel-rule: #68414e;
+  --code-bg: #371f2b;
+  --mark-bg: #60233b;
+  --mark-text: #ffc5d9;
+  --success-border: #b77a4c;
+  --fail-border: #b35670;
+  --particle: #ff9d48;
+  --rim: #ffebbc;
+  --glow: #ff762524;
+}
+[data-theme="paper"] {
+  color-scheme: light;
+  --ink: #f7f5ed;
+  --paper: #161b30;
+  --muted: #475267;
+  --mint: #3233ad;
+  --coral: #ad3027;
+  --rule: #c9cbd4;
+  --panel: #eeeee9;
+  --selected: #dbdeff;
+  --hover: #e8e9f5;
+  --panel-rule: #aeb2ce;
+  --code-bg: #e6e8f6;
+  --mark-bg: #ffdad0;
+  --mark-text: #88231a;
+  --success-border: #7077c2;
+  --fail-border: #b16c5d;
+  --particle: #3632c2;
+  --rim: #171355;
+  --glow: #514cff14;
 }
 * { box-sizing: border-box }
 ::selection { color: var(--ink); background: var(--mint) }
@@ -50,7 +121,7 @@ section {
 }
 .hero { position: relative; min-height: clamp(550px,47vw,720px); align-items: center; grid-template-columns: 55% 45% }
 .intro { position: relative; z-index: 1 }
-canvas { position: absolute; width: 59%; right: -6%; pointer-events: none }
+canvas { background: radial-gradient(closest-side, var(--glow), transparent); position: absolute; width: 59%; right: -6%; pointer-events: none }
 h1,h2 { line-height: 1.02; font-weight: 600; letter-spacing: -.04em; margin: 0 }
 h1 { font-size: clamp(58px,6.55vw,96px) }
 em { font-style: normal }
@@ -63,18 +134,18 @@ p { font-size: clamp(17px,1.35vw,21px); margin: 24px 0; max-width: 45ch }
 .primary:hover { color: var(--ink); background: var(--paper); text-decoration: none }
 .options { gap: 4px; flex-wrap: wrap }
 .options button { padding: 10px 16px; border-radius: 6px; color: var(--muted) }
-.options button:hover { background: #20352c }
-.options [aria-pressed=true] { background: #284539; color: var(--mint) }
+.options button:hover { background: var(--hover) }
+.options [aria-pressed=true] { background: var(--selected); color: var(--mint) }
 small { display: block; margin-top: 18px; font-size: 14px }
-.trace { border: 1px solid #385146; border-radius: 14px; overflow: hidden; align-self: center }
-.line,#reason { padding: 18px 6%; background: #12201a; justify-content: space-between }
+.trace { border: 1px solid var(--panel-rule); border-radius: 14px; overflow: hidden; align-self: center }
+.line,#reason { padding: 18px 6%; background: var(--panel); justify-content: space-between }
 strong { color: var(--coral) }
 .pass strong { color: var(--mint) }
 .message { padding: 6% }
 .message p { margin: 16px 0 0; color: var(--paper); min-height: 4.8em }
-mark { background: #492921; color: #ffb7a7 }
+mark { background: var(--mark-bg); color: var(--mark-text) }
 code { color: var(--mint); font: 15px/1.65 Consolas,monospace; overflow-wrap: anywhere }
-.snippet { background: #15241f; padding: 22px; border-radius: 10px; margin-top: 16px; display: flex; gap: 16px; justify-content: space-between; align-items: start }
+.snippet { background: var(--code-bg); padding: 22px; border-radius: 10px; margin-top: 16px; display: flex; gap: 16px; justify-content: space-between; align-items: start }
 #command { user-select: all }
 #hint { margin-top: 10px; font-size: 15px }
 footer { border-top: 1px solid var(--rule); flex-wrap: wrap; padding: 32px 0 }
@@ -109,8 +180,8 @@ footer { border-top: 1px solid var(--rule); flex-wrap: wrap; padding: 32px 0 }
   .primary span { display: inline-block; transition: transform .25s ease-out }
   .primary:is(:hover, :focus-visible) span { transform: translateY(4px) }
   .trace, strong { transition: background-color .32s, color .32s, border-color .32s }
-  .trace.pass { border-color: #659f76 }
-  .trace:not(.pass) { border-color: #855849 }
+  .trace.pass { border-color: var(--success-border) }
+  .trace:not(.pass) { border-color: var(--fail-border) }
   .trace.pass .message, #install:has([data-method="cli"][aria-pressed="true"]) .snippet {
     animation: slide-in .36s cubic-bezier(.16,1,.3,1);
   }
@@ -128,15 +199,89 @@ footer { border-top: 1px solid var(--rule); flex-wrap: wrap; padding: 32px 0 }
   canvas { mask-image: linear-gradient(to right, transparent 3%, black 18%) }
 }
 @media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .trace {
-      animation: reveal-trace linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 75%;
-    }
-    @keyframes reveal-trace {
-      from { opacity: .65; transform: perspective(950px) rotateX(9deg) translateY(24px) }
-      to { opacity: 1; transform: none }
-    }
+  .trace.entered { animation: reveal-trace .45s ease-out }
+  @keyframes reveal-trace {
+    from { opacity: .65; transform: translateY(16px) }
   }
+}
+
+.pipeline {
+  border: 1px solid var(--panel-rule);
+  border-radius: 14px;
+  overflow: hidden;
+  align-self: center;
+}
+.checks { padding: 16px 4% }
+.checks button {
+  --result: var(--mint);
+  width: 100%;
+  display: grid;
+  grid-template-columns: 8em 1fr 4em;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 2%;
+  text-align: left;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.checks .denied { --result: var(--coral) }
+.checks button:hover { background: var(--hover) }
+.checks [aria-pressed=true] { background: var(--panel) }
+.checks b { color: var(--result); font-size: .88em; text-align: right }
+.checks i { height: 2px; background: var(--rule); position: relative }
+.checks i::before {
+  content: "";
+  position: absolute;
+  height: 14px;
+  width: 3px;
+  left: 65%;
+  top: -6px;
+  background: var(--result);
+  transform: skew(-15deg);
+  box-shadow: 5px 0 var(--result), -5px 0 var(--result);
+}
+.checks i::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--result);
+  transform-origin: left;
+}
+.denied i::after { width: 65% }
+.inspection { background: var(--panel); padding: 18px 6% }
+.inspection small { margin: 0 }
+#proposal { color: var(--paper); margin: 10px 0; font-size: 16px; min-height: 4.8em }
+#finding { color: var(--muted); font-size: 15px; min-height: 3em }
+@media (prefers-reduced-motion: no-preference) {
+  .running i::after { animation: travel .65s ease-in-out var(--delay) both }
+  .running b { animation: decision .32s ease-out calc(var(--delay) + 550ms) both }
+  @keyframes travel { from { transform: scaleX(0) } }
+  @keyframes decision { from { opacity: 0; transform: translateX(-10px) } }
+}
+@media(max-width: 880px) {
+  #how { gap: 24px }
+}
+@media(max-width: 540px) {
+  nav a[href="#example"] { display: none }
+  .checks button { grid-template-columns: 7.6em 1fr 3.5em; gap: 8px }
+  .pipeline .line { font-size: 13px; gap: 6px }
+  #proposal { min-height: 6.4em }
+}
+@media(max-width: 360px) {
+  nav { gap: 10px; font-size: 13px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pipeline:has(.running) #summary { animation: decision .35s ease-out 2.85s both }
+  .running i::before { animation: gate .5s ease-out calc(var(--delay) + 340ms) both }
+  @keyframes gate {
+    from { opacity: .35 }
+    45% { transform: skew(-15deg) scaleY(1.65) }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #replay { display: none }
+}
+@media(max-width: 360px) {
+  nav a[href="#install"] { display: none }
 }
