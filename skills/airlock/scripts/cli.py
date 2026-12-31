@@ -15,6 +15,21 @@ else:
     from isolated import IsolatedAgent
     from core import strict_json, MODELS, preset, run_suite, validate_skill, verify
 
+LLM_CHOICES = ("auto", "none", *MODELS)
+
+
+def _select_llm(choice):
+    if choice == "none":
+        return None, None, "disabled"
+    adapter = Ollama()
+    if choice == "auto":
+        detected = adapter.available_model(MODELS, timeout=1.0)
+        if not detected:
+            return None, None, "rules_only"
+        return detected, adapter, "ollama"
+    return choice, adapter, "ollama"
+
+
 def main():
     parser = argparse.ArgumentParser(description="Airlock local skill regression gate")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -22,11 +37,13 @@ def main():
     scan.add_argument("skill", type=Path)
     scan.add_argument("--baseline", type=Path)
     scan.add_argument("--trusted-hash", help="Independently obtained SHA-256 bundle fingerprint")
-    scan.add_argument("--llm", choices=MODELS, help="Also request a local model review")
+    scan.add_argument("--llm", choices=LLM_CHOICES, default="auto",
+                      help="Use local Ollama model review (default: auto if running, else rules only)")
     check_cmd = sub.add_parser("check", help="Check a skill against its approved baseline snapshot")
     check_cmd.add_argument("skill", type=Path)
     check_cmd.add_argument("--store", type=Path, help="Baseline store directory (default: ~/.airlock or $AIRLOCK_HOME)")
-    check_cmd.add_argument("--llm", choices=MODELS, help="Also request a local model review when new or changed")
+    check_cmd.add_argument("--llm", choices=LLM_CHOICES, default="auto",
+                           help="Use local Ollama model review when new or changed (default: auto)")
     approve_cmd = sub.add_parser("approve", help="Save the current skill snapshot as the approved baseline")
     approve_cmd.add_argument("skill", type=Path)
     approve_cmd.add_argument("--store", type=Path, help="Baseline store directory (default: ~/.airlock or $AIRLOCK_HOME)")
@@ -56,19 +73,22 @@ def main():
         managed.add_argument("--repeat", type=int, choices=[1, 2, 3], default=2)
     args = parser.parse_args()
     if args.command == "review":
+        model, adapter, llm_mode = _select_llm(args.llm)
         try:
             result = review.review(args.skill, args.baseline, trusted_hash=args.trusted_hash,
-                                   model=args.llm, adapter=Ollama() if args.llm else None)
+                                   model=model, adapter=adapter)
         except (OSError, ValueError) as exc:
             parser.error(str(exc))
+        result["llm_mode"] = llm_mode
         print(json.dumps(result, indent=2))
         return {"NO_MATCHES": 0, "REVIEW": 3, "BLOCK": 2}[result["status"]]
     if args.command == "check":
+        model, adapter, llm_mode = _select_llm(args.llm)
         try:
-            result = ledger.check(args.skill, store=args.store, model=args.llm,
-                                  adapter=Ollama() if args.llm else None)
+            result = ledger.check(args.skill, store=args.store, model=model, adapter=adapter)
         except (OSError, ValueError) as exc:
             parser.error(str(exc))
+        result["llm_mode"] = llm_mode
         print(json.dumps(result, indent=2))
         return {"OK": 0, "REVIEW": 3}[result["status"]]
     if args.command == "approve":

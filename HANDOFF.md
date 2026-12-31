@@ -18,7 +18,7 @@ This snapshot covers the release at [65ed25c](https://github.com/Charminglance/A
 | Test behavior | Generate five synthetic cases per repetition and check structured actions against a trusted policy. The default is invoice reminders. A calendar example demonstrates a custom policy. |
 | Verify evidence | Recalculate hashes, worlds, individual decisions and the aggregate verdict from a JSON witness. Verification establishes internal consistency. |
 | Control updates | An operator can route a single-file skill through a watcher or one-shot update. A passing live test is required before replacement. |
-| Baseline checks | `check` compares a skill file or folder against its last user-approved snapshot in `~/.airlock` (or `--store`). `check` is read-only (`OK`/`UNCHANGED` exits 0; `NEW`/`CHANGED` exits 3 with diff and findings). Only explicit `approve` saves a new snapshot. |
+| Baseline checks | `check` compares a skill file or folder against its last user-approved snapshot in `~/.airlock` (or `--store`). `check` is read-only (`OK`/`UNCHANGED` exits 0; `NEW`/`CHANGED` exits 3 with diff and findings). Only explicit `approve` saves a new snapshot. Both `review` and `check` default to `--llm auto` (use running local Ollama if available, else fall back to rules only). |
 | Isolate an agent | An optional Docker adapter runs a compatible, trusted offline agent image in a disposable container. Real container execution still needs validation. |
 
 ## Start from a fresh checkout
@@ -96,7 +96,7 @@ Keep witnesses, logs, private skills, local configuration and credentials outsid
 
 ## Last verified state and open work
 
-- **Tests** — 61 passed, covering the original engine and dashboard, custom policies, managed updates, fingerprint checks, local baseline `check`/`approve` drift detection and browser/Python rule parity. The public package installed into a temporary directory and matched all 15 published files at [65ed25c](https://github.com/Charminglance/Airlock/commit/65ed25c).
+- **Tests** — 62 passed, covering the original engine and dashboard, custom policies, managed updates, fingerprint checks, local baseline `check`/`approve` drift detection, automatic Ollama fallback and browser/Python rule parity. The public package installed into a temporary directory and matched all 15 published files at [65ed25c](https://github.com/Charminglance/Airlock/commit/65ed25c).
 - **Live Qwen** — the calendar candidate kept the meeting at 10:00 when the control requested 11:00. Four cases passed, the control blocked, and the witness verified. A separate privacy example produced a rule match that Qwen missed. Keep both kinds of evidence visible.
 - **Browser** — live checks passed at 320, 390 and 1440 pixels. A changed input triggered a fingerprint mismatch. Browser and CLI fingerprints agreed on the same selected folder.
 - **Installer warning** — the [Socket audit](https://www.skills.sh/charminglance/airlock/airlock/security/socket) flagged the old defective reminder instruction. The installer displayed Critical and the audit described a low-severity anomaly. The published fixture now describes the failure without instructing disclosure. The earlier alert was still visible after publication. Check the audit for a fresh scan before claiming it cleared.

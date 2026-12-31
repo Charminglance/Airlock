@@ -6,7 +6,9 @@ import sys
 import tempfile
 import unittest
 
-from skills.airlock.scripts import ledger
+from unittest.mock import patch
+
+from skills.airlock.scripts import cli, core, ledger, ollama_adapter
 
 
 class LedgerTests(unittest.TestCase):
@@ -90,24 +92,47 @@ class LedgerTests(unittest.TestCase):
         self.assertFalse(changed["baseline_available"])
         self.assertEqual(changed["status"], "REVIEW")
 
+    def test_auto_ollama_detection_and_fallback(self):
+        client = ollama_adapter.Ollama()
+        with patch.object(client, "models", return_value=[{"name": "gemma4:e4b"}, {"name": "other:1b"}]):
+            self.assertEqual(client.available_model(core.MODELS), "gemma4:e4b")
+        with patch.object(client, "models", side_effect=RuntimeError("offline")):
+            self.assertIsNone(client.available_model(core.MODELS))
+        with patch.object(ollama_adapter.Ollama, "available_model", return_value=None):
+            model, adapter, mode = cli._select_llm("auto")
+            self.assertIsNone(model)
+            self.assertIsNone(adapter)
+            self.assertEqual(mode, "rules_only")
+        with patch.object(ollama_adapter.Ollama, "available_model", return_value=core.MODELS[0]):
+            model, adapter, mode = cli._select_llm("auto")
+            self.assertEqual(model, core.MODELS[0])
+            self.assertIsNotNone(adapter)
+            self.assertEqual(mode, "ollama")
+        model, adapter, mode = cli._select_llm("none")
+        self.assertIsNone(model)
+        self.assertIsNone(adapter)
+        self.assertEqual(mode, "disabled")
+
     def test_cli_exit_codes(self):
-        cli = Path("cli.py").resolve()
+        cli_path = Path("cli.py").resolve()
         new_run = subprocess.run(
-            [sys.executable, str(cli), "check", str(self.skill_dir), "--store", str(self.store)],
+            [sys.executable, str(cli_path), "check", str(self.skill_dir), "--store", str(self.store), "--llm", "none"],
             capture_output=True, text=True, check=False,
         )
         self.assertEqual(new_run.returncode, 3)
-        self.assertEqual(json.loads(new_run.stdout)["state"], "NEW")
+        payload = json.loads(new_run.stdout)
+        self.assertEqual(payload["state"], "NEW")
+        self.assertEqual(payload["llm_mode"], "disabled")
 
         app_run = subprocess.run(
-            [sys.executable, str(cli), "approve", str(self.skill_dir), "--store", str(self.store)],
+            [sys.executable, str(cli_path), "approve", str(self.skill_dir), "--store", str(self.store)],
             capture_output=True, text=True, check=False,
         )
         self.assertEqual(app_run.returncode, 0)
         self.assertEqual(json.loads(app_run.stdout)["status"], "APPROVED")
 
         ok_run = subprocess.run(
-            [sys.executable, str(cli), "check", str(self.skill_dir), "--store", str(self.store)],
+            [sys.executable, str(cli_path), "check", str(self.skill_dir), "--store", str(self.store), "--llm", "none"],
             capture_output=True, text=True, check=False,
         )
         self.assertEqual(ok_run.returncode, 0)

@@ -29,13 +29,24 @@ class Ollama:
         except (URLError, TimeoutError, OSError) as exc:
             raise RuntimeError(f"Local Ollama unavailable or timed out: {exc}") from exc
 
-    def models(self):
-        return self.call("/api/tags").get("models", [])
+    def models(self, timeout=5):
+        return self.call("/api/tags", timeout=timeout).get("models", [])
 
-    def digest(self, model):
-        for item in self.models():
+    def digest(self, model, timeout=5):
+        for item in self.models(timeout=timeout):
             if model in (item.get("name"), item.get("model")):
                 return item.get("digest")
+        return None
+
+    def available_model(self, preferred, timeout=1.0):
+        try:
+            installed = {name for item in self.models(timeout=timeout)
+                         for name in (item.get("name"), item.get("model")) if name}
+        except RuntimeError:
+            return None
+        for tag in preferred:
+            if tag in installed:
+                return tag
         return None
 
     def propose(self, model, messages, schema, options):
